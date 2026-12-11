@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: fcc-resource-publishing
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   host-and-build:

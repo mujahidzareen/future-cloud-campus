@@ -48,14 +48,15 @@ def download(r):
         try:
             output.unlink(missing_ok=True)
             result = gdown.download(id=r['id'], output=str(output), quiet=True,
-                                    use_cookies=False)
+                                    use_cookies=False, timeout=(15, 60))
             if not result or output.stat().st_size != r['bytes']:
                 raise ValueError('Resource size differs from the approved manifest')
             digest = hashlib.file_digest(output.open('rb'), 'sha256').hexdigest()
             if digest != r['sha256']:
                 raise ValueError('Resource checksum differs from the approved manifest')
             return r, output
-        except Exception:
+        except Exception as exc:
+            print(f"Retry {attempt + 1}/4: {r['title']} ({type(exc).__name__})", flush=True)
             if attempt == 3:
                 raise RuntimeError(f"Could not verify resource: {r['title']}") from None
             time.sleep(3 * (attempt + 1))
