@@ -1,0 +1,59 @@
+name: Export complete single hosting ZIP
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/export-hosting.yml'
+      - 'scripts/build_hosting_package.py'
+      - 'scripts/hosting/**'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fcc-hosting-export
+  cancel-in-progress: false
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out website source
+        uses: actions/checkout@v4
+        with:
+          path: source
+      - name: Check out verified original resources
+        uses: actions/checkout@v4
+        with:
+          ref: fcc-resource-assets
+          path: resource-store
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build, verify and compress the complete standalone website
+        working-directory: source
+        run: >-
+          python -u scripts/build_hosting_package.py
+          --resource-store "$GITHUB_WORKSPACE/resource-store"
+          --output "$RUNNER_TEMP/fcc-full-hosting"
+          --zip "$RUNNER_TEMP/Future-Cloud-Campus-Full-Hosting.zip"
+      - name: Publish the single downloadable ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PACKAGE_TAG: fcc-hosting-${{ github.run_id }}
+        run: |
+          if gh release view "$PACKAGE_TAG" --json isDraft --jq .isDraft > "$RUNNER_TEMP/release-state.txt" 2>/dev/null; then
+            if [ "$(cat "$RUNNER_TEMP/release-state.txt")" = "false" ]; then
+              echo 'This verified export is already published.'
+              exit 0
+            fi
+          else
+            gh release create "$PACKAGE_TAG" --draft --target "$GITHUB_SHA" --title 'Future Cloud Campus — Complete Hosting ZIP' --notes-file "$RUNNER_TEMP/fcc-hosting-notes.md"
+          fi
+          gh release upload "$PACKAGE_TAG" "$RUNNER_TEMP/Future-Cloud-Campus-Full-Hosting.zip" --clobber
+          gh release edit "$PACKAGE_TAG" --draft=false
