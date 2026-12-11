@@ -44,10 +44,15 @@ def download(r):
     if existing(r):
         return r, None
     output = TEMP / Path(r['asset']).name
+    if output.is_file() and output.stat().st_size == r['bytes']:
+        with output.open('rb') as f:
+            if hashlib.file_digest(f, 'sha256').hexdigest() == r['sha256']:
+                return r, output
     for attempt in range(4):
         try:
             output.unlink(missing_ok=True)
-            result = gdown.download(id=r['id'], output=str(output), quiet=True,
+            source = {'url': r['download_url']} if r.get('download_url') else {'id': r['id']}
+            result = gdown.download(**source, output=str(output), quiet=True,
                                     use_cookies=False, timeout=(15, 60))
             if not result or output.stat().st_size != r['bytes']:
                 raise ValueError('Resource size differs from the approved manifest')
@@ -82,10 +87,16 @@ def main():
         git('rm', '-rf', '.', cwd=STORE)
     (STORE / 'files').mkdir(exist_ok=True)
     pending_bytes = 0
+    failures = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
         futures = [pool.submit(download, r) for r in UNIQUE.values()]
         for n, future in enumerate(concurrent.futures.as_completed(futures), 1):
-            r, local = future.result()
+            try:
+                r, local = future.result()
+            except Exception as exc:
+                failures.append(str(exc))
+                print(f'Resource import error: {exc}', flush=True)
+                continue
             if local:
                 with local.open('rb') as source:
                     for part in parts(r):
@@ -105,6 +116,9 @@ def main():
                 publish_batch()
                 pending_bytes = 0
             print(f'Verified {n}/{len(UNIQUE)}: {r["title"]}', flush=True)
+    publish_batch()
+    if failures:
+        raise RuntimeError('Some resources could not be verified: ' + '; '.join(failures))
     for r in UNIQUE.values():
         if not existing(r):
             raise RuntimeError(f'Missing or incomplete hosted resource: {r["title"]}')
