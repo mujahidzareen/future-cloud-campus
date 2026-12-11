@@ -30,8 +30,8 @@ for attempt in range(4):
             raise ValueError('Publisher did not return a complete PDF')
         reader = PdfReader(io.BytesIO(data))
         pages = len(reader.pages)
-        if pages != 54:
-            raise ValueError(f'Expected publisher-listed 54 pages; got {pages}')
+        if pages not in (54, 55):
+            raise ValueError(f'Expected 54 pages plus optional cover; got {pages}')
         break
     except Exception:
         if attempt == 3:
