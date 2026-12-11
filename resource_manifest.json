@@ -4916,15 +4916,20 @@
     },
     {
       "id": "1fUNIrrCtw_5h7MuesADhxY35NaHOQF7J",
-      "title": "Madani Qaida — Urdu",
+      "title": "Madani Qaida — Urdu (publisher edition)",
       "original_name": "مدنی قاعدہ اردو.pdf",
       "original_path": "2. نورانی و دیگر ابتدائی قاعدے۔/مدنی قاعدہ اردو.pdf",
       "collection": "qaida-books",
-      "asset": "assets/fcc-library/files/a15e9e0467d84f2a45ae282c.pdf",
+      "asset": "assets/fcc-library/files/ca9f51a4ab51d8688bfb351f.pdf",
       "mime": "application/pdf",
-      "bytes": 17644454,
-      "sha256": "a15e9e0467d84f2a45ae282cfb236019f6a9fef99ea6ceee63d3a0b7e5b095bf",
-      "order": 98
+      "bytes": 12576012,
+      "sha256": "ca9f51a4ab51d8688bfb351f42379da4f817282613490c670a0322f304a97ef6",
+      "order": 98,
+      "previous_sha256": "a15e9e0467d84f2a45ae282cfb236019f6a9fef99ea6ceee63d3a0b7e5b095bf",
+      "publisher_page": "https://www.dawateislami.net/bookslibrary/ur/madani-qaida",
+      "source_note": "Official publisher edition; original Drive download no longer matched the retained snapshot.",
+      "download_url": "https://data2.dawateislami.net/Data/Books/Download/ur/pdf/2010/526-1.pdf?fn=madani-qaida",
+      "pages": 55
     },
     {
       "id": "1TSKjP4i23WDOzL41I57fERd6yUaSow5P",
