@@ -167,6 +167,10 @@ def prepare_source(output):
         raise ValueError('Source asset layout changed; export needs review')
     code = re.sub(r'ORIGIN = os.environ.get\("FCC_ORIGIN", "[^"]*"\).rstrip\("/"\)',
                   'ORIGIN = os.environ.get("FCC_ORIGIN", "").rstrip("/")', code, count=1)
+    code = code.replace('generate_artwork(DIST)', '''for resource_collection in offline_library.COLLECTIONS:
+    ART['quran-resources/' + resource_collection['slug']] = (resource_collection['title'] + ' learning resources', *ART['quran-education'][1:])
+ART['quran-resources'] = ('Quran and Islamic Studies resource library', *ART['quran-education'][1:])
+generate_artwork(DIST)''', 1)
     code = code.replace('    structured_markup = "".join(f\'<script type="application/ld+json">{json.dumps(item)}</script>\' for item in structured)',
                         '    structured_markup = "".join(f\'<script type="application/ld+json">{json.dumps(item)}</script>\' for item in structured) if ORIGIN else ""')
     marker = '    relative_root = '
