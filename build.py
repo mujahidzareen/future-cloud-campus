@@ -14,6 +14,7 @@ from enhancements import CONFIG, LIVE, CONTACT_LIVE, TUTORS, REVIEWS, enrich, le
 from pricing_content import pricing_body, pricing_preview
 from quran_learning import hub as quran_hub, workbook as quran_workbook, reader as quran_reader
 from quran_resources import course_resources, collections as quran_collections, translation_page
+import offline_library
 from studio_design import studio_home
 from campus_people import directory as faculty_directory, about_body as campus_about
 from campus_refresh import learning_roadmap
@@ -30,7 +31,7 @@ DIST = Path(os.environ.get("FCC_OUTPUT", ASSETS.parent))
 ORIGIN = os.environ.get("FCC_ORIGIN", "https://future-cloud-campus.greybow37.chatgpt.site").rstrip("/")
 PAGES = []
 INDEXABLE = os.environ.get("FCC_INDEXABLE", "0") == "1"
-ASSET_VERSION = hashlib.sha256(b"".join((ASSETS / name).read_bytes() for name in ("site.css", "site.js", "enhancements.js", "quran-learning.css", "quran-learning.js", "studio.css", "studio.js", "campus-people.css", "campus-people.js", "campus-refresh.css", "campus-discovery.css", "campus-discovery.js", "campus-motion.css", "campus-motion.js", "campus-responsive.css", "campus-responsive.js")) + (ROOT / "site_content.json").read_bytes()).hexdigest()[:12]
+ASSET_VERSION = hashlib.sha256(b"".join((ASSETS / name).read_bytes() for name in ("site.css", "site.js", "enhancements.js", "quran-learning.css", "quran-learning.js", "studio.css", "studio.js", "campus-people.css", "campus-people.js", "campus-refresh.css", "campus-discovery.css", "campus-discovery.js", "campus-motion.css", "campus-motion.js", "campus-responsive.css", "campus-responsive.js", "offline-library.css", "offline-library.js", "resource-viewer.css", "resource-viewer.js")) + (ROOT / "site_content.json").read_bytes()).hexdigest()[:12]
 
 if (DIST / "assets").resolve() != ASSETS.resolve():
     copytree(ASSETS, DIST / "assets", dirs_exist_ok=True)
@@ -65,7 +66,7 @@ def nav(path):
     items = link("/", "Home")
     items += dropdown("Learning", [("/subjects/", "All subjects"), ("/learning-levels/", "Learning levels"), ("/curricula/", "Curricula"), ("/test-prep/", "Exam preparation"), ("/progress/", "Learning & progress")])
     items += link("/tutors/", "Tutors")
-    items += dropdown("Resources", [("/free-notes/", "Free study notes"), ("/try-a-lesson/", "Try a mini lesson"), ("/journal/", "Blogs & Articles")])
+    items += dropdown("Resources", [("/free-notes/", "Free study notes"), ("/quran-resources/", "Quran resource library"), ("/try-a-lesson/", "Try a mini lesson"), ("/journal/", "Blogs & Articles")])
     items += dropdown("Pricing", [("/pricing/", "Plans & pricing"), ("/custom-package/", "Custom packages")])
     items += dropdown("About FCC", [("/about/", "About the campus"), ("/how-it-works/", "How it works"), ("/reviews/", "Family feedback"), ("/parents/", "For parents"), ("/countries/", "Countries"), ("/contact/", "Contact & FAQs")])
     return f'''<a class="skip" href="#main">Skip to content</a><header class="site-header"><div class="shell nav">{brand(True)}
@@ -84,7 +85,7 @@ def page(path, title, description, body, crumbs=None):
     body = enrich(path, body, NOTES, ARTICLES)
     if path in ("/try-a-lesson/", "/reviews/") and "data-page-scene" not in body:
         body = re.sub(r'<section[^>]*>(.*?)</section>', lambda match: '<section class="shell section campus-editorial-hero"><div>'+match.group(1)+'</div>'+render_scene(path)+'</section>', body, count=1, flags=re.S)
-    sensitive = path.startswith("/portal") or path in ("/book-a-demo/", "/privacy/", "/terms/", "/cookies/", "/refund-cancellation/", "/safeguarding/") or (path == "/tutors/" and not TUTORS) or (path == "/reviews/" and not REVIEWS)
+    sensitive = path == "/resource-viewer/" or path.startswith("/portal") or path in ("/book-a-demo/", "/privacy/", "/terms/", "/cookies/", "/refund-cancellation/", "/safeguarding/") or (path == "/tutors/" and not TUTORS) or (path == "/reviews/" and not REVIEWS)
     robots = "index, follow" if INDEXABLE and not sensitive else "noindex, follow"
     tone = "mint" if path.strip("/") in ["quran-education", "quran-reading", "quran-translation", "noorani-qaida", "tajweed", "islamic-studies"] else "peach" if path.strip("/") in ["parents", "reviews", "about", "progress"] else "blue"
     flip = path in ("/parents/", "/how-it-works/", "/progress/", "/curricula/", "/journal/", "/pricing/")
@@ -97,6 +98,10 @@ def page(path, title, description, body, crumbs=None):
         structured.append({"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":i+1,"name":name,"item":ORIGIN+url} for i,(name,url) in enumerate(crumbs)]})
     people_assets = f'<link rel="stylesheet" href="/assets/campus-people.css?v={ASSET_VERSION}"><script defer src="/assets/campus-people.js?v={ASSET_VERSION}"></script>' if path in ["/", "/about/", "/tutors/"] else ""
     quran_assets = f'<link rel="stylesheet" href="/assets/quran-learning.css?v={ASSET_VERSION}"><script defer src="/assets/quran-learning.js?v={ASSET_VERSION}"></script>' if path.strip("/") in ["quran-education", "quran-reading", "quran-translation", "noorani-qaida", "tajweed", "islamic-studies"] else ""
+    if path.startswith("/quran-resources/"):
+        quran_assets += f'<link rel="stylesheet" href="/assets/quran-learning.css?v={ASSET_VERSION}"><link rel="stylesheet" href="/assets/offline-library.css?v={ASSET_VERSION}"><script defer src="/assets/offline-library.js?v={ASSET_VERSION}"></script>'
+    if path == "/resource-viewer/":
+        quran_assets += f'<link rel="stylesheet" href="/assets/resource-viewer.css?v={ASSET_VERSION}"><script defer src="/assets/resource-viewer.js?v={ASSET_VERSION}"></script>'
     structured_markup = "".join(f'<script type="application/ld+json">{json.dumps(item)}</script>' for item in structured)
     doc = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>{escape(full_title)}</title><meta name="description" content="{meta}"><meta name="theme-color" content="#f8f7ff">
@@ -245,6 +250,13 @@ for slug,name,desc,outcomes in QURAN:
     crumbs=[("Home","/"),("Quran Education","/quran-education/"),(name,path)]
     page(path,name,desc,hero_small("QURAN EDUCATION",name,desc,crumbs,button(href=f"/book-a-demo/?course={slug}"),"book","mint")+
         (translation_page() if slug=="quran-translation" else course_resources(slug)+(quran_reader(ASSETS) if slug=="quran-reading" else quran_workbook(slug)))+f'<section class="shell section">{section_head("INSIDE THE LESSON","Learn at an appropriate pace.")}{tiles([("What we practise",outcomes),("Who it’s for","Share the learner’s age and previous experience. The initial assessment helps place the learner at a suitable level."),("How we review progress","The teacher checks the previous lesson, offers feedback and identifies a realistic focus for the next class.")])}</section><section class="shell section faq-grid">{section_head("QUESTIONS","Scheduling and assessment")}{accordions([FAQ[0],FAQ[2]])}</section>'+cta(slug),crumbs)
+
+
+# Resources are served from this website's own reader, backed by the verified asset branch.
+from resource_delivery import public_index, viewer_body
+(ASSETS / 'resource-index.json').write_text(json.dumps(public_index(offline_library.RESOURCES), ensure_ascii=False), encoding='utf-8')
+offline_library.build_pages(page, hero_small, breadcrumb)
+page('/resource-viewer/', 'Resource reader', 'Read original learning resources in the FCC website.', viewer_body())
 
 crumbs=[("Home","/"),("Countries & curricula","/countries/")]
 page("/countries/","Countries & curricula","Find curriculum and time zone guidance for families in the UK, USA, Canada and Gulf countries.",hero_small("GLOBAL LEARNING","Find guidance for your country.","Share the school curriculum, current topics and local time zone so we can discuss the right support.",crumbs,tile="globe")+f'<section class="shell section">{country_picker()}</section>'+cta(),crumbs)
