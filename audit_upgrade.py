@@ -182,7 +182,9 @@ def enhance_body(path,body):
         body=body[:marker]+extra+body[marker:]
     if key=='how-it-works':
         marker=body.find('</section>')+len('</section>')
-        body=body[:marker]+process_section()+body[marker:]
+        # Replace the earlier timeline so the journey is explained only once.
+        timeline_end=body.find('</section>',marker)+len('</section>')
+        body=body[:marker]+process_section()+body[timeline_end:]
     if key in COUNTRY_CONTEXT:
         body+=country_guidance(key)
     if key in ('parents','progress'):
