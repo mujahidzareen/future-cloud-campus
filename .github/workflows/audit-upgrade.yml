@@ -1,0 +1,101 @@
+name: Verify audit upgrade and publish updated website
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, audit-improvements-2026-12-16]
+    paths-ignore: ['docs/**', 'README.md']
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: fcc-audit-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare PHP extensions
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y php-cli php-sqlite3 php-mbstring php-curl
+      - name: Build and verify static website
+        env:
+          FCC_INDEXABLE: '1'
+          FCC_ORIGIN: https://mujahidzareen.github.io/future-cloud-campus
+        run: |
+          python -B build.py
+          python -B scripts/verify_resource_site.py
+          python -B tests/verify_audit_site.py
+          node --check docs/assets/audit-upgrade.js
+      - name: Verify real enquiry service without outbound delivery
+        run: |
+          find hosting tests -name '*.php' -print0 | xargs -0 -n1 php -l
+          php tests/test_intake.php
+          python tests/test_intake_http.py
+      - name: Verify standalone rebuild
+        run: python scripts/build_hosting_package.py --prepare-only --output "$RUNNER_TEMP/fcc-prepare-check"
+      - name: Retain generated public website
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs
+          if ! git diff --cached --quiet; then
+            git commit -m 'Publish verified audit improvements'
+            git push origin HEAD:main
+          fi
+      - name: Upload Pages website
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+  export:
+    if: github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: source
+      - uses: actions/checkout@v4
+        with:
+          ref: fcc-resource-assets
+          path: resource-store
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build and verify complete hosting ZIP
+        working-directory: source
+        run: >-
+          python -u scripts/build_hosting_package.py
+          --resource-store "$GITHUB_WORKSPACE/resource-store"
+          --output "$RUNNER_TEMP/fcc-full-hosting"
+          --zip "$RUNNER_TEMP/Future-Cloud-Campus-Full-Hosting.zip"
+      - name: Publish verified ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PACKAGE_TAG: fcc-audit-${{ github.run_id }}
+        run: |
+          gh release create "$PACKAGE_TAG" --draft --target "$GITHUB_SHA" --title 'Future Cloud Campus — Audit Update' --notes-file "$RUNNER_TEMP/fcc-hosting-notes.md"
+          gh release upload "$PACKAGE_TAG" "$RUNNER_TEMP/Future-Cloud-Campus-Full-Hosting.zip" --clobber
+          gh release edit "$PACKAGE_TAG" --draft=false

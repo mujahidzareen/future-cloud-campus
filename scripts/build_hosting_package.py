@@ -34,6 +34,7 @@ if url:
 os.environ['FCC_ORIGIN'] = url
 os.environ['FCC_INDEXABLE'] = '1' if settings.get('allow_indexing', True) else '0'
 os.environ['FCC_OUTPUT'] = str(ROOT.parent)
+os.environ['FCC_HOSTING_INTAKE'] = '1'
 sys.path.insert(0, str(ROOT))
 runpy.run_path(str(ROOT / 'build.py'), run_name='__main__')
 print('Ready to upload. Keep index.html at the hosting document root.')
@@ -75,7 +76,8 @@ UPLOAD TO HOSTINGER OR OTHER STATIC HOSTING
 2. index.html, assets, about, quran-resources, etc. must be directly inside
    public_html. Do not put another project folder around them.
 3. Open your domain. No Node.js, database, build or Python runtime is required
-   on the hosting server. If a hosting file manager rejects a large ZIP,
+   for website viewing. Live enquiries need the optional PHP setup below.
+   If a hosting file manager rejects a large ZIP,
    extract it on your computer and upload the extracted files using FTP/SFTP.
 
 OPEN IN VS CODE / PREVIEW LOCALLY
@@ -104,9 +106,11 @@ The optional Urdu Madani Qaida uses the publisher's validated 55-page edition.
 Keep the publisher credits and file contents intact.
 
 CURRENT CONTENT SETTINGS
-The contact/demo forms remain in preview mode until you configure your
-confirmed endpoint. Social links and stock/example profile disclosures remain
-as configured in the supplied project; this export does not invent them.
+The PHP enquiry endpoint starts disabled. Follow SERVER-SETUP.md to configure
+private storage, approved privacy settings and notifications on PHP hosting.
+The static website works without PHP; live enquiries require PHP 8.2+ and the
+listed extensions. Unverified staff, reviews and sample fees are not published.
+See AUDIT-IMPLEMENTATION.md for changes, evidence and remaining dependencies.
 
 Domain metadata is neutral until you set site_url and rebuild. File integrity
 and package contents are recorded in BUILD-INFO.json and VERIFICATION.txt.
@@ -167,10 +171,6 @@ def prepare_source(output):
         raise ValueError('Source asset layout changed; export needs review')
     code = re.sub(r'ORIGIN = os.environ.get\("FCC_ORIGIN", "[^"]*"\).rstrip\("/"\)',
                   'ORIGIN = os.environ.get("FCC_ORIGIN", "").rstrip("/")', code, count=1)
-    code = code.replace('generate_artwork(DIST)', '''for resource_collection in offline_library.COLLECTIONS:
-    ART['quran-resources/' + resource_collection['slug']] = (resource_collection['title'] + ' learning resources', *ART['quran-education'][1:])
-ART['quran-resources'] = ('Quran and Islamic Studies resource library', *ART['quran-education'][1:])
-generate_artwork(DIST)''', 1)
     code = code.replace('    structured_markup = "".join(f\'<script type="application/ld+json">{json.dumps(item)}</script>\' for item in structured)',
                         '    structured_markup = "".join(f\'<script type="application/ld+json">{json.dumps(item)}</script>\' for item in structured) if ORIGIN else ""')
     marker = '    relative_root = '
@@ -233,7 +233,7 @@ def validate(output, manifest):
                 if anchor.get('target') != '_blank':
                     raise ValueError(f'Resource does not open a new tab: {path}')
                 read_links += 1
-    if len(pages) != 87 or read_links < len(manifest['resources']):
+    if len(pages) != len(list((ROOT / 'docs').rglob('index.html'))) or read_links < len(manifest['resources']):
         raise ValueError('Page or resource count does not match the complete website')
     index = json.loads((output / 'assets/resource-index.json').read_text())
     for resource in index.values():
@@ -266,6 +266,13 @@ def main():
     output.mkdir(parents=True)
     shutil.copytree(ROOT / 'docs', output, dirs_exist_ok=True)
     prepare_source(output)
+    shutil.copytree(ROOT / 'hosting/api', output / 'api')
+    shutil.copytree(ROOT / 'hosting', output / 'server-setup', ignore=shutil.ignore_patterns('.htaccess'))
+    shutil.copy2(ROOT / 'hosting/.htaccess', output / '.htaccess')
+    (output / 'server-setup/.htaccess').write_text('Require all denied\n')
+    (output / 'project-source/.htaccess').write_text('Require all denied\n')
+    for name in ('AUDIT-IMPLEMENTATION.md', 'hosting/SERVER-SETUP.md'):
+        shutil.copy2(ROOT / name, output / Path(name).name)
     manifest = json.loads((ROOT / 'resource_manifest.json').read_text(encoding='utf-8'))
     unique = {r['asset']: r for r in manifest['resources']}
     if not args.prepare_only:
@@ -316,8 +323,8 @@ def main():
     notes.write_text(
         'Download **Future-Cloud-Campus-Full-Hosting.zip** below. It contains the complete, editable website and all 647 resource entries.\n\n'
         'Extract the ZIP directly into your hosting document root, usually public_html. index.html must be at that root. No build is needed on the hosting server.\n\n'
-        f'87 pages; 643 unique local resource files; no Drive or GitHub runtime resource dependency. Size: {archive.stat().st_size:,} bytes.\n\n'
-        'Optional Urdu Madani Qaida is the validated official publisher edition. Existing intake/social preview configuration is preserved.\n\n'
+        f'{report["pages"]} pages; 643 unique local resource files; no Drive or GitHub runtime resource dependency. Size: {archive.stat().st_size:,} bytes.\n\n'
+        'Optional Urdu Madani Qaida is the validated official publisher edition. Optional PHP enquiry service is included and disabled until configured and approved; see SERVER-SETUP.md.\n\n'
         f'SHA-256: `{sha}`\n', encoding='utf-8')
 
 

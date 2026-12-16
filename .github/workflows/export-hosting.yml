@@ -2,12 +2,6 @@ name: Export complete single hosting ZIP
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/export-hosting.yml'
-      - 'scripts/build_hosting_package.py'
-      - 'scripts/hosting/**'
 
 permissions:
   contents: write
