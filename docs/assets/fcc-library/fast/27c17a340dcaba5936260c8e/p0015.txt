@@ -1,0 +1,61 @@
+15
+    * If it is attached to a non-verb then that would either be an ism or a harf. 
+    * If it is an ism then the state will be jarr on the basis of mudhaf ilayh, and you don`t even have to think about it 
+e.g. kitabuhu (his book) 
+    * If it is attached to a harf, the harf will either be a preposition or one of the inna sisters. 
+    * If it is attached to a preposition, the state will be jarr because of coming after a preposition e.g. fihi 
+    * If it is an inna sister, the pronoun will be in nasb because of being the ism of inna 
+ 
+How to pronounce certain attached pronouns 
+Third person attached pronouns, mansoob and majroor, non-number four (i.e. not the 3rd pers fem sing): 
+ 
+When they follow either a letter with a kasrah or a yaa sakinah, they will be pronounced: 
+ 
+ 
+  hi, himaa, him, hinna 
+ 
+Otherwise: 
+ 
+ 
+  hu, humaa, hum, hunna 
+ 
+ 
+ 
+ 
+12. To Makkah84 
+ 
+And Ibrahim’s85 people became angry, 
+and the king became angry and Ibrahim’s 
+father became angry. 
+ 
+And Ibrahim 
+ intended to travel to 
+another city86 and to worship87 Allah in it 
+and to call the people to Allah. 
+ 
+And Ibrahim 
+ exited the city and he bid 
+farewell to his father. 
+And Ibrahim 
+ made Makkah his 
+destination and along with him88 was89 
+his wife Haajar90. 
+And Makkah, in it there was no grass nor 
+tree. 
+ 
+                                                 
+84 “Makkata”: Makkah is one of the ‘change-restricted’ words: no kasrah, no tanween. Note: change-restricted is 
+different than mabni (unchanging). 
+85 Ibrahima: also ‘change-restricted’ like Makkah. 
+86 baladin aakhara = mawsoof/sifah construction, but aakhara doesn’t seem to be matching in grammatical state 
+(because it has fathah on its end instead of kasrah like baladin) because it is also change-restricted. Both words are 
+in the state of jarr but reflecting it in different ways. 
+87 The nasb state is extended from the particle ‘an’ to the other verbs in the sentence because of the ‘waaw’ in 
+between. 
+88 Ma’a hu is khabar, even though it comes before the mubtada in the sentence, because adverbial (ma’a = ‘along 
+with’ is an adverb) and prepositional phrases cannot be mubtada. 
+89 Past tense of the verb qasada carries forward to the second part of this sentence. 
+90 Haajaru is raf’ because it has to match zawjuhu; zawjuhu is raf’ because it is mubtada. Why do they have to 
+match? So far we’ve seen matching happen with mawsoof/sifah and after a waaw extension... this is another type of 
+extension that requires matching: let’s call it the “paving the way” extension for now (this is not its real name)... 
+zawjuhu “paves the way” for Haajar: both are referring to the same entity.
