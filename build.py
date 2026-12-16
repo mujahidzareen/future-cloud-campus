@@ -58,7 +58,7 @@ def button(text="Book a Free Demo", href="/book-a-demo/", variant="primary", gly
     return f'<a class="btn {variant}" href="{href}">{text}{icon(glyph) if glyph else ""}</a>'
 
 def brand(animate=False):
-    image = '<img src="/assets/fcc-symbol.png" width="54" height="54" alt="">'
+    image = '<img src="/assets/fcc-symbol.webp" width="54" height="54" alt="">'
     emblem = image
     if animate:
         edges = "".join(f'<span class="brand-edge" style="--depth:{depth}px"></span>' for depth in range(-4, 5))

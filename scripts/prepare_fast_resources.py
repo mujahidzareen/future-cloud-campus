@@ -9,6 +9,7 @@ from PIL import Image, ImageOps
 import pikepdf
 
 ROOT=Path(__file__).resolve().parents[1]
+PUBLIC_CONTACT=json.loads((ROOT/'site_content.json').read_text())['admissions']
 CHUNK=40_000_000
 CONTACT=re.compile(r'(?:https?://|www\.)[^\s<>|]+|[A-Z0-9_.+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}|(?<![\w])(?:[A-Z0-9\-]+\.)+(?:com|org|net|uk|pk|ca|info|co\.za|com\.my)(?:/[^\s<>|]*)?|\+\s*\(?\d[\d ()\-]{8,}\d',re.I)
 PHONE=re.compile(r'(?<!\w)(?:\+?\(?\d{1,3}\)?[ .-]?)?(?:\d[ .()-]?){9,14}\d(?!\w)')
@@ -53,6 +54,8 @@ def ocr_lines(page,clip,temp):
     for words in groups.values():
         text=' '.join(w['text'] for w in words)
         if not contact_line(text):continue
+        matched=[w for w in words if CONTACT.search(w['text']) or PHONE.search(w['text'])]
+        if matched:words=matched
         x=min(int(w['left']) for w in words);y=min(int(w['top']) for w in words)
         x1=max(int(w['left'])+int(w['width']) for w in words);y1=max(int(w['top'])+int(w['height']) for w in words)
         lines.append((text,fitz.Rect(clip.x0+x/scale,clip.y0+y/scale,clip.x0+x1/scale,clip.y0+y1/scale)))
@@ -83,7 +86,9 @@ def safe_redactions(page,number,total,temp,key):
         rects.append(rect)
         # Match the local page background; this avoids white patches on tinted pages.
         sample=page.get_pixmap(matrix=fitz.Matrix(.4,.4),clip=fitz.Rect(max(0,rect.x0-4),max(0,rect.y0-3),min(page.rect.width,rect.x1+4),min(page.rect.height,rect.y1+3)),alpha=False)
-        im=Image.frombytes('RGB',(sample.width,sample.height),sample.samples);background=tuple(v/255 for v in im.getpixel((0,0)))
+        im=Image.frombytes('RGB',(sample.width,sample.height),sample.samples)
+        colour=max(im.quantize(colors=16).convert('RGB').getcolors(im.width*im.height),key=lambda item:item[0])[1]
+        background=tuple(v/255 for v in colour)
         page.add_redact_annot(rect+(-1.2,-1.2,1.2,1.2),fill=background,cross_out=False)
         removed.append({'page':number+1,'text':line,'method':method,'bbox':list(rect)})
     if rects:
@@ -144,7 +149,7 @@ def pdf_resource(r,source,folder,pdf_store,temp):
         new=out.new_page(width=page.rect.width,height=page.rect.height+52)
         new.show_pdf_page(fitz.Rect(0,0,page.rect.width,page.rect.height),document,n)
         new.draw_rect(fitz.Rect(0,page.rect.height,page.rect.width,page.rect.height+52),fill=(.95,.97,1),color=None)
-        lines=['Future Cloud Campus | Al-Huda Quran Academy','+92 337 0186360 | info@futurecloudcampus.com','info@alhudaquranacademy.uk | Learning support copy; original authorship retained']
+        lines=['Future Cloud Campus | Al-Huda Quran Academy',PUBLIC_CONTACT['phone_display']+' | '+PUBLIC_CONTACT['email'],PUBLIC_CONTACT['quran_email']+' | Learning support copy; original authorship retained']
         for i,line in enumerate(lines):
             font=min(8,(page.rect.width-24)/max(1,fitz.get_text_length(line,fontname='helv',fontsize=1)))
             new.insert_text((12,page.rect.height+12+i*12),line,fontsize=font,fontname='helv',color=(.08,.18,.3))
