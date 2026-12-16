@@ -129,5 +129,34 @@
         "rates": null
       }
     ]
-  }
+  },
+  "leadership": {
+    "name": "Khawaja Tahir Shafique",
+    "photo": "",
+    "photo_approved": false,
+    "message": "",
+    "message_approved": false
+  },
+  "approved_pricing": {
+    "academics": [],
+    "quran": []
+  },
+  "portal": {
+    "url": "",
+    "verified": false
+  },
+  "analytics": {
+    "approved": false
+  },
+  "policies": {},
+  "publication": {
+    "production_approved": false
+  },
+  "brand": {
+    "quran_division": "AL-Huda Quran Academy",
+    "specialist_url": "",
+    "specialist_url_verified": false
+  },
+  "confirmed_markets": [],
+  "confirmed_subjects": []
 }

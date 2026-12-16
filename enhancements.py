@@ -32,10 +32,8 @@ def review_carousel(cards, sample=False):
 
 def review_cards(limit=None, full=False):
     if not REVIEWS:
-        from campus_refresh import illustrative_reviews
-        amount=6 if full or limit is None else min(limit,6)
-        note='<div class="review-example-disclosure"><span class="review-disclosure-icon" aria-hidden="true">✦</span><p><strong>Illustrative review examples.</strong> These are review-style design examples, not verified FCC customer feedback. Photographs are editorial stock images.</p></div>'
-        return note+review_carousel(illustrative_reviews(amount),True)
+        from audit_upgrade import feedback_guidance
+        return feedback_guidance()
     cards=[]
     for r in REVIEWS[:limit]:
         picture=safe_media(r.get('photo','')) if r.get('photo_consent') is True else ''
@@ -62,14 +60,11 @@ def social_icons(compact=False):
     items=[]
     for key,label,color in SOCIAL_CHANNELS:
         url=verified_social(key)
+        if not url:continue
         svg=f'<svg class="social-glyph" viewBox="0 0 24 24" aria-hidden="true">{SOCIAL_SVGS[key]}</svg>'
-        content=svg+f'<span class="social-label">{label}</span>'
-        if url: item=f'<a class="social-link" href="{e(url,quote=True)}" target="_blank" rel="noopener noreferrer" aria-label="{label} (opens in a new tab)" style="--social-color:{color}">{content}</a>'
-        else: item=f'<span class="social-link social-unavailable" role="img" aria-label="{label} — official link coming soon" style="--social-color:{color}">{content}<small class="social-pending">Coming soon</small></span>'
-        items.append('<li>'+item+'</li>')
-    if not items: return ''
-    note='Official social links are coming soon.' if not any(verified_social(key) for key,_,_ in SOCIAL_CHANNELS) else 'Choose an available official FCC channel. Other links are coming soon.'
-    return f'<div class="social-block{(" social-compact" if compact else "")}"><ul class="social-links" aria-label="Future Cloud Campus social channels">'+''.join(items)+f'</ul><p class="social-note">{note}</p></div>'
+        items.append(f'<li><a class="social-link" href="{e(url,quote=True)}" target="_blank" rel="noopener noreferrer" aria-label="{label} (opens in a new tab)" style="--social-color:{color}">{svg}<span class="social-label">{label}</span></a></li>')
+    if not items:return ''
+    return '<div class="social-block'+(' social-compact' if compact else '')+'"><ul class="social-links" aria-label="Official Future Cloud Campus social channels">'+''.join(items)+'</ul></div>'
 
 def social_section():
     if not social_icons(): return ''

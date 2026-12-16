@@ -15,6 +15,7 @@ from pricing_content import pricing_body, pricing_preview
 from quran_learning import hub as quran_hub, workbook as quran_workbook, reader as quran_reader
 from quran_resources import course_resources, collections as quran_collections, translation_page
 import offline_library
+import audit_upgrade as audited
 from studio_design import studio_home
 from campus_people import directory as faculty_directory, about_body as campus_about
 from campus_refresh import learning_roadmap
@@ -31,11 +32,17 @@ DIST = Path(os.environ.get("FCC_OUTPUT", ASSETS.parent))
 ORIGIN = os.environ.get("FCC_ORIGIN", "https://future-cloud-campus.greybow37.chatgpt.site").rstrip("/")
 PAGES = []
 INDEXABLE = os.environ.get("FCC_INDEXABLE", "0") == "1"
-ASSET_VERSION = hashlib.sha256(b"".join((ASSETS / name).read_bytes() for name in ("site.css", "site.js", "enhancements.js", "quran-learning.css", "quran-learning.js", "studio.css", "studio.js", "campus-people.css", "campus-people.js", "campus-refresh.css", "campus-discovery.css", "campus-discovery.js", "campus-motion.css", "campus-motion.js", "campus-responsive.css", "campus-responsive.js", "offline-library.css", "offline-library.js", "resource-viewer.css", "resource-viewer.js")) + (ROOT / "site_content.json").read_bytes()).hexdigest()[:12]
+ASSET_VERSION = hashlib.sha256(b"".join((ASSETS / name).read_bytes() for name in ("site.css", "site.js", "enhancements.js", "quran-learning.css", "quran-learning.js", "studio.css", "studio.js", "campus-people.css", "campus-people.js", "campus-refresh.css", "campus-discovery.css", "campus-discovery.js", "campus-motion.css", "campus-motion.js", "campus-responsive.css", "campus-responsive.js", "offline-library.css", "offline-library.js", "resource-viewer.css", "resource-viewer.js", "audit-upgrade.css", "audit-upgrade.js")) + (ROOT / "site_content.json").read_bytes()).hexdigest()[:12]
 
 if (DIST / "assets").resolve() != ASSETS.resolve():
     copytree(ASSETS, DIST / "assets", dirs_exist_ok=True)
 
+# Each generated route has its own topic artwork, including resource collections.
+for resource_collection in offline_library.COLLECTIONS:
+    ART['quran-resources/' + resource_collection['slug']] = (resource_collection['title'] + ' learning resources', *ART['quran-education'][1:])
+ART['quran-resources'] = ('Quran and Islamic Studies resource library', *ART['quran-education'][1:])
+for audit_route in ('academics','learning-hub','hifz','quran-tafsir','attendance-makeup','class-recording','complaints','accessibility'):
+    ART[audit_route] = (audit_route.replace('-', ' ').title(), *ART['quran-education' if audit_route in ('hifz','quran-tafsir') else 'how-it-works'][1:])
 generate_artwork(DIST)
 
 for retired in ("portal", "careers"):
@@ -64,11 +71,14 @@ def nav(path):
     def dropdown(label, links):
         return f'<details class="nav-dropdown"><summary>{label}<span aria-hidden="true">⌄</span></summary><div class="nav-popover">{"".join(link(url, text) for url, text in links)}</div></details>'
     items = link("/", "Home")
-    items += dropdown("Learning", [("/subjects/", "All subjects"), ("/learning-levels/", "Learning levels"), ("/curricula/", "Curricula"), ("/test-prep/", "Exam preparation"), ("/progress/", "Learning & progress")])
-    items += link("/tutors/", "Tutors")
-    items += dropdown("Resources", [("/free-notes/", "Free study notes"), ("/quran-resources/", "Quran resource library"), ("/try-a-lesson/", "Try a mini lesson"), ("/journal/", "Blogs & Articles")])
-    items += dropdown("Pricing", [("/pricing/", "Plans & pricing"), ("/custom-package/", "Custom packages")])
-    items += dropdown("About FCC", [("/about/", "About the campus"), ("/how-it-works/", "How it works"), ("/reviews/", "Family feedback"), ("/parents/", "For parents"), ("/countries/", "Countries"), ("/contact/", "Contact & FAQs")])
+    items += dropdown("Academics", [("/academics/", "Academic education"), ("/subjects/", "All subjects"), ("/learning-levels/", "Learning levels"), ("/curricula/", "Curricula"), ("/test-prep/", "Exam preparation")])
+    items += link("/quran-education/", "Quran")
+    items += link("/tutors/", "Teachers")
+    items += link("/how-it-works/", "How it works")
+    items += dropdown("Pricing", [("/pricing/#academics-pricing", "Academic pricing"), ("/pricing/#quran-pricing", "Quran pricing"), ("/custom-package/", "Custom packages")])
+    items += dropdown("About", [("/about/", "About FCC"), ("/learning-hub/", "Family learning hub"), ("/progress/", "Learning & progress"), ("/reviews/", "Parent feedback"), ("/parents/", "For parents"), ("/quran-resources/", "Quran resource library"), ("/free-notes/", "Free study notes"), ("/contact/", "Contact & FAQs")])
+    if audited.verified_portal():
+        items += link(audited.verified_portal(), "Learning portal")
     return f'''<a class="skip" href="#main">Skip to content</a><header class="site-header"><div class="shell nav">{brand(True)}
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">{icon("menu")}</button>
     <nav id="nav-links" class="nav-links" aria-label="Main navigation">{items}<a class="btn primary mobile-nav-cta" href="/book-a-demo/">Book a Free Demo</a></nav>
@@ -79,15 +89,16 @@ def footer():
     <div><strong>Explore</strong><a href="/subjects/">Academic subjects</a><a href="/quran-education/">Quran Education</a><a href="/curricula/">Curricula</a><a href="/test-prep/">Exam preparation</a><a href="/countries/">Countries</a></div>
     <div><strong>Families</strong><a href="/how-it-works/">How it works</a><a href="/parents/">For parents</a><a href="/pricing/">Plans &amp; pricing</a><a href="/free-notes/">Free Notes</a><a href="/faq/">FAQs</a></div>
     <div><strong>Campus</strong><a href="/tutors/">Tutor matching</a><a href="/reviews/">Family feedback</a><a href="/try-a-lesson/">Try a mini lesson</a><a href="/about/">About FCC</a><a href="/contact/">Contact &amp; admissions</a><a href="/journal/">Blogs &amp; Articles</a></div></div>
-    <div class="shell studio-footer-wordmark" aria-hidden="true">Future starts here<span>✳</span></div><div class="shell footer-legal"><span>© 2026 Future Cloud Campus</span><div><a href="/privacy/">Privacy</a><a href="/cookies/">Cookies</a><a href="/terms/">Terms</a><a href="/refund-cancellation/">Cancellations</a><a href="/safeguarding/">Safeguarding</a></div></div></footer>'''
+    <div class="shell studio-footer-wordmark" aria-hidden="true">Future starts here<span>✳</span></div><div class="shell footer-legal"><span>© 2026 Future Cloud Campus</span><div><a href="/privacy/">Privacy</a><a href="/cookies/">Cookies</a><a href="/terms/">Terms</a><a href="/refund-cancellation/">Cancellations</a><a href="/safeguarding/">Safeguarding</a><a href="/attendance-makeup/">Attendance</a><a href="/class-recording/">Recordings</a><a href="/complaints/">Complaints</a><a href="/accessibility/">Accessibility</a><button type="button" class="audit-privacy-open" data-privacy-open>Privacy preferences</button></div></div></footer>{audited.cookie_preferences()}'''
 
 def page(path, title, description, body, crumbs=None):
+    body = audited.enhance_body(path, body)
     body = enrich(path, body, NOTES, ARTICLES)
     if path in ("/try-a-lesson/", "/reviews/") and "data-page-scene" not in body:
         body = re.sub(r'<section[^>]*>(.*?)</section>', lambda match: '<section class="shell section campus-editorial-hero"><div>'+match.group(1)+'</div>'+render_scene(path)+'</section>', body, count=1, flags=re.S)
-    sensitive = path == "/resource-viewer/" or path.startswith("/portal") or path in ("/book-a-demo/", "/privacy/", "/terms/", "/cookies/", "/refund-cancellation/", "/safeguarding/") or (path == "/tutors/" and not TUTORS) or (path == "/reviews/" and not REVIEWS)
+    sensitive = path == "/resource-viewer/" or path.startswith("/portal") or path in ("/book-a-demo/", "/privacy/", "/terms/", "/cookies/", "/refund-cancellation/", "/safeguarding/") or path.strip("/") in audited.POLICY_CONTENT or (path == "/tutors/" and not TUTORS) or (path == "/reviews/" and not REVIEWS)
     robots = "index, follow" if INDEXABLE and not sensitive else "noindex, follow"
-    tone = "mint" if path.strip("/") in ["quran-education", "quran-reading", "quran-translation", "noorani-qaida", "tajweed", "islamic-studies"] else "peach" if path.strip("/") in ["parents", "reviews", "about", "progress"] else "blue"
+    tone = "mint" if path.strip("/") in ["quran-education", "quran-reading", "quran-translation", "noorani-qaida", "tajweed", "islamic-studies", "hifz", "quran-tafsir"] else "peach" if path.strip("/") in ["parents", "reviews", "about", "progress"] else "blue"
     flip = path in ("/parents/", "/how-it-works/", "/progress/", "/curricula/", "/journal/", "/pricing/")
     full_title = title if path == "/" else f"{title} | Future Cloud Campus"
     meta = escape(description, quote=True)
@@ -97,7 +108,7 @@ def page(path, title, description, body, crumbs=None):
     if crumbs:
         structured.append({"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":i+1,"name":name,"item":ORIGIN+url} for i,(name,url) in enumerate(crumbs)]})
     people_assets = f'<link rel="stylesheet" href="/assets/campus-people.css?v={ASSET_VERSION}"><script defer src="/assets/campus-people.js?v={ASSET_VERSION}"></script>' if path in ["/", "/about/", "/tutors/"] else ""
-    quran_assets = f'<link rel="stylesheet" href="/assets/quran-learning.css?v={ASSET_VERSION}"><script defer src="/assets/quran-learning.js?v={ASSET_VERSION}"></script>' if path.strip("/") in ["quran-education", "quran-reading", "quran-translation", "noorani-qaida", "tajweed", "islamic-studies"] else ""
+    quran_assets = f'<link rel="stylesheet" href="/assets/quran-learning.css?v={ASSET_VERSION}"><script defer src="/assets/quran-learning.js?v={ASSET_VERSION}"></script>' if path.strip("/") in ["quran-education", "quran-reading", "quran-translation", "noorani-qaida", "tajweed", "islamic-studies", "hifz", "quran-tafsir"] else ""
     if path.startswith("/quran-resources/"):
         quran_assets += f'<link rel="stylesheet" href="/assets/quran-learning.css?v={ASSET_VERSION}"><link rel="stylesheet" href="/assets/offline-library.css?v={ASSET_VERSION}"><script defer src="/assets/offline-library.js?v={ASSET_VERSION}"></script>'
     if path == "/resource-viewer/":
@@ -108,7 +119,7 @@ def page(path, title, description, body, crumbs=None):
     <meta name="robots" content="{robots}"><link rel="canonical" href="{canonical}"><link rel="icon" href="/assets/fcc-symbol.png" type="image/png">
     <meta property="og:type" content="website"><meta property="og:title" content="{escape(full_title)}"><meta property="og:description" content="{meta}">
     <meta property="og:url" content="{canonical}"><meta property="og:image" content="{ORIGIN}/assets/fcc-lockup.png"><meta name="twitter:card" content="summary_large_image"><meta property="og:image:alt" content="Future Cloud Campus — One Campus. Endless Learning.">
-    <link rel="preload" href="/assets/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/site.css?v={ASSET_VERSION}"><script defer src="/assets/site.js?v={ASSET_VERSION}"></script><script defer src="/assets/enhancements.js?v={ASSET_VERSION}"></script><link rel="stylesheet" href="/assets/studio.css?v={ASSET_VERSION}"><script defer src="/assets/studio.js?v={ASSET_VERSION}"></script>{people_assets}{quran_assets}<link rel="stylesheet" href="/assets/campus-refresh.css?v={ASSET_VERSION}"><link rel="stylesheet" href="/assets/campus-discovery.css?v={ASSET_VERSION}"><script defer src="/assets/campus-discovery.js?v={ASSET_VERSION}"></script><link rel="stylesheet" href="/assets/campus-motion.css?v={ASSET_VERSION}"><script defer src="/assets/campus-motion.js?v={ASSET_VERSION}"></script><link rel="stylesheet" href="/assets/campus-responsive.css?v={ASSET_VERSION}"><script defer src="/assets/campus-responsive.js?v={ASSET_VERSION}"></script>{structured_markup}
+    <link rel="preload" href="/assets/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/site.css?v={ASSET_VERSION}"><script defer src="/assets/site.js?v={ASSET_VERSION}"></script><script defer src="/assets/enhancements.js?v={ASSET_VERSION}"></script><link rel="stylesheet" href="/assets/studio.css?v={ASSET_VERSION}"><script defer src="/assets/studio.js?v={ASSET_VERSION}"></script>{people_assets}{quran_assets}<link rel="stylesheet" href="/assets/campus-refresh.css?v={ASSET_VERSION}"><link rel="stylesheet" href="/assets/campus-discovery.css?v={ASSET_VERSION}"><script defer src="/assets/campus-discovery.js?v={ASSET_VERSION}"></script><link rel="stylesheet" href="/assets/campus-motion.css?v={ASSET_VERSION}"><script defer src="/assets/campus-motion.js?v={ASSET_VERSION}"></script><link rel="stylesheet" href="/assets/campus-responsive.css?v={ASSET_VERSION}"><script defer src="/assets/campus-responsive.js?v={ASSET_VERSION}"></script><link rel="stylesheet" href="/assets/audit-upgrade.css?v={ASSET_VERSION}"><script defer src="/assets/audit-upgrade.js?v={ASSET_VERSION}"></script>{structured_markup}
     </head><body class="studio-site{(" studio-home" if path=="/" else "")} tone-{tone}{(" hero-reversed" if flip else "")}" data-booking={str(path == "/book-a-demo/").lower()}>{nav(path)}<main id="main">{body}</main>{footer()}<details class="quick-help"><summary>{icon("language")}<span>Quick help</span></summary><div><h2>Find your next step.</h2><a href="/subjects/">Explore subjects</a><a href="/pricing/">Plans &amp; fees</a><a href="/free-notes/">Read free notes</a><a href="/faq/">Common questions</a><a href="/book-a-demo/">Book a free demo</a></div></details>{("<div class=mobile-booking-bar><div><strong>A little guidance goes a long way.</strong><span>Start with a free demo enquiry.</span></div>"+button("Book a Free Demo")+"</div>") if path not in ("/book-a-demo/", "/contact/") and not path.startswith("/portal") else ""}</body></html>'''
     relative_root = "../" * len(Path(path.strip("/")).parts) or "./"
     doc = re.sub(r'(\b(?:href|src|srcset)="/)(?!/)', lambda match: match[0][:-1] + relative_root, doc)
@@ -295,7 +306,8 @@ POLICIES = {
 for slug, (name, desc) in POLICIES.items():
     path=f"/{slug}/"
     crumbs=[("Home","/"),(name,path)]
-    page(path,name,f"{name} information for the Future Cloud Campus review site.",hero_small("PREVIEW INFORMATION",name,desc,crumbs,tile="shield"),crumbs)
+    title, body = audited.policy_page(slug)
+    page(path,title,f"{title} information for Future Cloud Campus.",body,crumbs)
 
 crumbs=[("Home","/"),("Book a Free Demo","/book-a-demo/")]
 options = ''.join(f'<option value="{slug}">{escape(name)}</option>' for slug, name, *_ in SUBJECTS + [("quran-education","Quran Education")] + QURAN)
@@ -310,6 +322,7 @@ form=f'''<section class="form-band"><div class="shell">{breadcrumb(crumbs)}<div 
 <div class="demo-form confirmation" id="confirmation" hidden tabindex="-1"><span class="clay-icon mint">{icon("check")}</span><h2 data-confirmation-title>Your sample enquiry</h2><p data-confirmation-copy>Review the details. This preview has not sent a request or booked a demo.</p><dl id="request-summary"></dl><div class="booking-buttons"><button class="btn secondary" type="button" data-edit>Edit details</button><button class="btn secondary" type="button" data-copy-enquiry>Copy enquiry</button></div><p role="status" data-copy-status></p></div>
 </div></div></section>'''
 
+form = audited.enquiry_form()
 page("/book-a-demo/","Book a Free Demo","Plan a free demo enquiry in three simple steps: learning needs, availability and guardian contact details.",form,crumbs)
 
 # Additional learning pathways and resources.
@@ -389,7 +402,10 @@ page("/tutors/", "Tutors & learning profiles", "Explore clearly labelled illustr
 page("/reviews/", "Parent reviews", "Parent feedback and learning stories shared with permission.",  '<section class="shell section feedback-heading feedback-heading-compact"><span class="eyebrow">FAMILY FEEDBACK</span><h1>Small breakthroughs.<br>Meaningful stories.</h1><p>Learning feels personal because it is. A space for families to share what helped along the way.</p></section><section class="shell feedback-page-content">'+review_cards(full=True)+'</section><section class="shell section feedback-values"><article><span>01</span><h2>Every voice has a place.</h2><p>What felt clearer? What made practice easier? The most useful feedback starts with a real moment.</p></article><article><span>02</span><h2>Shared with permission.</h2><p>Families choose what to share. Personal student details remain private unless explicitly approved.</p></article><article><span>03</span><h2>A conversation that continues.</h2><p>Feedback helps shape the next learning goal and the support a learner needs.</p></article></section>' , [("Home","/"),("Family feedback","/reviews/")])
 
 (DIST / ".nojekyll").touch()
+audited.extra_pages(page)
+(DIST / "assets" / "admissions-config.json").write_text(json.dumps(audited.public_config()), encoding="utf-8")
+
 (DIST / "robots.txt").write_text((f"User-agent: *\nAllow: /\nSitemap: {ORIGIN}/sitemap.xml\n" if INDEXABLE else "User-agent: *\nDisallow: /\n"), encoding="utf-8")
-(DIST / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f"<url><loc>{ORIGIN}{path}</loc></url>" for path in PAGES if not path.startswith("/portal") and path not in ("/book-a-demo/","/privacy/","/terms/","/cookies/","/refund-cancellation/","/safeguarding/") and (path != "/tutors/" or TUTORS) and (path != "/reviews/" or REVIEWS))+"</urlset>", encoding="utf-8")
+(DIST / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f"<url><loc>{ORIGIN}{path}</loc></url>" for path in PAGES if path.strip("/") not in audited.POLICY_CONTENT and not path.startswith("/portal") and path not in ("/book-a-demo/","/privacy/","/terms/","/cookies/","/refund-cancellation/","/safeguarding/") and (path != "/tutors/" or TUTORS) and (path != "/reviews/" or REVIEWS))+"</urlset>", encoding="utf-8")
 (DIST / "assets" / "intake-config.json").write_text(json.dumps({"endpoint": CONFIG["admissions"]["endpoint"] if LIVE else "", "email": CONFIG["admissions"]["email"] if LIVE or CONTACT_LIVE else "", "provider": CONFIG["admissions"]["provider_name"] if LIVE or CONTACT_LIVE else "", "providerPrivacy": CONFIG["admissions"]["provider_privacy_url"] if LIVE or CONTACT_LIVE else "", "live": LIVE, "contactLive": CONTACT_LIVE, "contactEndpoint": CONFIG["admissions"].get("contact_endpoint", "") if CONTACT_LIVE else ""}), encoding="utf-8")
 print(f"Generated {len(PAGES)} pages. Intake: {'live' if LIVE else 'preview (verified endpoint required)'}. Indexing: {INDEXABLE}")
