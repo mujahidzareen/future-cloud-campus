@@ -71,7 +71,7 @@ function fcc_save(PDO $db, array $c, array $p, string $ip): array {
         $stmt=$db->prepare('SELECT window_start,attempts FROM rate_limits WHERE ip_hash=?'); $stmt->execute([$hash]); $rate=$stmt->fetch(PDO::FETCH_ASSOC);
         if ($rate && (int)$rate['window_start']>$now-3600 && (int)$rate['attempts']>=8) throw new OverflowException('Please wait before making another enquiry.');
         $start=$rate && (int)$rate['window_start']>$now-3600 ? (int)$rate['window_start'] : $now;
-        $attempts=$start===$now ? 1 : (int)$rate['attempts']+1;
+        $attempts=$rate && (int)$rate['window_start']>$now-3600 ? (int)$rate['attempts']+1 : 1;
         $stmt=$db->prepare('INSERT INTO rate_limits VALUES(?,?,?) ON CONFLICT(ip_hash) DO UPDATE SET window_start=excluded.window_start,attempts=excluded.attempts'); $stmt->execute([$hash,$start,$attempts]);
         $ref='FCC-'.gmdate('Ymd').'-'.strtoupper(bin2hex(random_bytes(5)));
         $stmt=$db->prepare('INSERT INTO leads(reference,request_key,fingerprint,created,payload) VALUES(?,?,?,?,?)'); $stmt->execute([$ref,$key,$fingerprint,$now,$json]);
