@@ -74,21 +74,20 @@ def nav(path):
     items += dropdown("Academics", [("/academics/", "Academic education"), ("/subjects/", "All subjects"), ("/learning-levels/", "Learning levels"), ("/curricula/", "Curricula"), ("/test-prep/", "Exam preparation")])
     items += link("/quran-education/", "Quran")
     items += link("/tutors/", "Teachers")
-    items += link("/how-it-works/", "How it works")
     items += dropdown("Pricing", [("/pricing/#academics-pricing", "Academic pricing"), ("/pricing/#quran-pricing", "Quran pricing"), ("/custom-package/", "Custom packages")])
-    items += dropdown("About", [("/about/", "About FCC"), ("/learning-hub/", "Family learning hub"), ("/progress/", "Learning & progress"), ("/reviews/", "Parent feedback"), ("/parents/", "For parents"), ("/quran-resources/", "Quran resource library"), ("/free-notes/", "Free study notes"), ("/contact/", "Contact & FAQs")])
+    items += dropdown("About", [("/about/", "About FCC"), ("/how-it-works/", "How it works"), ("/learning-hub/", "Family learning hub"), ("/progress/", "Learning & progress"), ("/reviews/", "Parent feedback"), ("/parents/", "For parents"), ("/quran-resources/", "Quran resource library"), ("/free-notes/", "Free study notes"), ("/contact/", "Contact & FAQs")])
     if audited.verified_portal():
-        items += link(audited.verified_portal(), "Learning portal")
+        items += link(audited.verified_portal(), "Parents portal")
     return f'''<a class="skip" href="#main">Skip to content</a><header class="site-header"><div class="shell nav">{brand(True)}
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">{icon("menu")}</button>
     <nav id="nav-links" class="nav-links" aria-label="Main navigation">{items}<a class="btn primary mobile-nav-cta" href="/book-a-demo/">Book a Free Demo</a></nav>
     <div class="nav-actions"><button class="site-motion" type="button" data-motion-global aria-pressed="false" aria-label="Pause animations" title="Pause animations" hidden><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path class="pause-bars" d="M9 5v14M15 5v14"/><path class="resume-triangle" d="m8 5 11 7-11 7z"/></svg></button>{button("Free Demo")}</div></div></header>'''
 
 def footer():
-    return f'''<footer class="site-footer"><div class="shell footer-main"><div class="footer-brand">{brand()}<p>Live online learning for families across time zones.</p>{social_icons(True)}</div>
+    return f'''<footer class="site-footer"><div class="shell footer-main"><div class="footer-brand">{brand()}<p>Live online learning for families across time zones.</p>{social_icons(True)}<p><a href="mailto:info@futurecloudcampus.com">info@futurecloudcampus.com</a><br><a href="mailto:info@alhudaquranacademy.uk">info@alhudaquranacademy.uk</a><br><a href="tel:+923370186360">+92 337 0186360</a></p></div>
     <div><strong>Explore</strong><a href="/subjects/">Academic subjects</a><a href="/quran-education/">Quran Education</a><a href="/curricula/">Curricula</a><a href="/test-prep/">Exam preparation</a><a href="/countries/">Countries</a></div>
     <div><strong>Families</strong><a href="/how-it-works/">How it works</a><a href="/parents/">For parents</a><a href="/pricing/">Plans &amp; pricing</a><a href="/free-notes/">Free Notes</a><a href="/faq/">FAQs</a></div>
-    <div><strong>Campus</strong><a href="/tutors/">Tutor matching</a><a href="/reviews/">Family feedback</a><a href="/try-a-lesson/">Try a mini lesson</a><a href="/about/">About FCC</a><a href="/contact/">Contact &amp; admissions</a><a href="/journal/">Blogs &amp; Articles</a></div></div>
+    <div><strong>Campus</strong><a href="/tutors/">Tutor matching</a><a href="/reviews/">Family feedback</a><a href="/try-a-lesson/">Try a mini lesson</a><a href="/about/">About FCC</a><a href="/contact/">Contact &amp; admissions</a><a href="/journal/">Blogs &amp; Articles</a><a href="https://portal.futurecloudcampus.com">Parents portal</a><a href="https://portal.futurecloudcampus.com/ords/r/f2/f2-erp/">Staff ERP</a></div></div>
     <div class="shell studio-footer-wordmark" aria-hidden="true">Future starts here<span>✳</span></div><div class="shell footer-legal"><span>© 2026 Future Cloud Campus</span><div><a href="/privacy/">Privacy</a><a href="/cookies/">Cookies</a><a href="/terms/">Terms</a><a href="/refund-cancellation/">Cancellations</a><a href="/safeguarding/">Safeguarding</a><a href="/attendance-makeup/">Attendance</a><a href="/class-recording/">Recordings</a><a href="/complaints/">Complaints</a><a href="/accessibility/">Accessibility</a><button type="button" class="audit-privacy-open" data-privacy-open>Privacy preferences</button></div></div></footer>{audited.cookie_preferences()}'''
 
 def page(path, title, description, body, crumbs=None):
@@ -103,7 +102,7 @@ def page(path, title, description, body, crumbs=None):
     full_title = title if path == "/" else f"{title} | Future Cloud Campus"
     meta = escape(description, quote=True)
     canonical = ORIGIN + path
-    schema = {"@context":"https://schema.org","@type":"EducationalOrganization","name":"Future Cloud Campus","url":ORIGIN+"/","logo":ORIGIN+"/assets/fcc-lockup.png"}
+    schema = {"@context":"https://schema.org","@type":"EducationalOrganization","name":"Future Cloud Campus","url":ORIGIN+"/","logo":ORIGIN+"/assets/fcc-lockup.png","email":"info@futurecloudcampus.com","telephone":"+923370186360"}
     structured = [schema] if path == "/" else []
     if crumbs:
         structured.append({"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":i+1,"name":name,"item":ORIGIN+url} for i,(name,url) in enumerate(crumbs)]})
@@ -409,3 +408,4 @@ audited.extra_pages(page)
 (DIST / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f"<url><loc>{ORIGIN}{path}</loc></url>" for path in PAGES if path.strip("/") not in audited.POLICY_CONTENT and not path.startswith("/portal") and path not in ("/book-a-demo/","/privacy/","/terms/","/cookies/","/refund-cancellation/","/safeguarding/") and (path != "/tutors/" or TUTORS) and (path != "/reviews/" or REVIEWS))+"</urlset>", encoding="utf-8")
 (DIST / "assets" / "intake-config.json").write_text(json.dumps({"endpoint": CONFIG["admissions"]["endpoint"] if LIVE else "", "email": CONFIG["admissions"]["email"] if LIVE or CONTACT_LIVE else "", "provider": CONFIG["admissions"]["provider_name"] if LIVE or CONTACT_LIVE else "", "providerPrivacy": CONFIG["admissions"]["provider_privacy_url"] if LIVE or CONTACT_LIVE else "", "live": LIVE, "contactLive": CONTACT_LIVE, "contactEndpoint": CONFIG["admissions"].get("contact_endpoint", "") if CONTACT_LIVE else ""}), encoding="utf-8")
 print(f"Generated {len(PAGES)} pages. Intake: {'live' if LIVE else 'preview (verified endpoint required)'}. Indexing: {INDEXABLE}")
+

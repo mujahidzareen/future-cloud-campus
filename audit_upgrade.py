@@ -45,7 +45,7 @@ def feedback_guidance():
 
 def leadership_section():
     leader=CONFIG.get('leadership',{})
-    name=leader.get('name','Khawaja Tahir Shafique')
+    name=leader.get('name','Khawaja Tahir Shafiq Wani')
     photo=leader.get('photo','')
     image=f'<img src="{e(photo,quote=True)}" alt="{e(name,quote=True)}" width="640" height="640" loading="lazy">' if leader.get('photo_approved') is True and photo.startswith('/assets/') and '..' not in photo else '<div class="audit-leadership-mark" aria-label="Future Cloud Campus brand mark"><img src="/assets/fcc-symbol.png" alt="" width="180" height="180" loading="lazy"></div>'
     message=leader.get('message','') if leader.get('message_approved') is True else ''
@@ -73,12 +73,19 @@ def pricing_preview():
 
 def contact_channels():
     a=CONFIG.get('admissions',{});items=[]
-    email=a.get('email','')
-    if email and '\n' not in email and '@' in email:items.append(link('Email admissions','mailto:'+email))
+    for key,label in [('email','Email FCC admissions'),('quran_email','Email Al-Huda Quran Academy')]:
+        email=a.get(key,'')
+        if email and '\n' not in email and '@' in email:items.append(link(label,'mailto:'+email))
+    phone=a.get('phone','')
+    if phone and phone.startswith('+') and phone[1:].isdigit():items.append(link(a.get('phone_display',phone),'tel:'+phone))
     whatsapp=CONFIG.get('socials',{}).get('whatsapp',{})
     if whatsapp.get('verified') is True and secure_url(whatsapp.get('url','')) and (urlsplit(whatsapp['url']).hostname or '').lower() in ('wa.me','api.whatsapp.com','www.whatsapp.com','whatsapp.com'):
         items.append('<a class="btn secondary" data-whatsapp href="'+e(whatsapp['url'],quote=True)+'" target="_blank" rel="noopener noreferrer">WhatsApp admissions</a>')
     return '<div class="hero-actions audit-contact-channels">'+''.join(items)+'</div>' if items else ''
+
+def verified_erp():
+    p=CONFIG.get('erp',{})
+    return p.get('url','') if p.get('verified') is True and secure_url(p.get('url','')) else ''
 
 def enquiry_form(kind='demo'):
     contact=kind=='contact'
@@ -114,7 +121,8 @@ def course_brief(slug):
 
 def learning_hub():
     portal=verified_portal()
-    entry=link('Open secure learning portal',portal,True) if portal else '<p>Portal access is shared with enrolled families through an official admissions or academic-support channel. There is no public student-data login form on this website.</p>'+link('Ask about learning access','/contact/',True)
+    entry=link('Open parents portal',portal,True) if portal else '<p>Portal access is shared with enrolled families through an official admissions or academic-support channel. There is no public student-data login form on this website.</p>'+link('Ask about learning access','/contact/',True)
+    if verified_erp(): entry += '<div class=hero-actions>'+link('Staff ERP sign-in',verified_erp())+'</div><p class=audit-small>Parents use the parents portal. The ERP is for authorised staff; access permissions are managed by the portal.</p>'
     items=[('Learning plan','Agree a baseline, current goal and the next practice activity.'),('Attendance & lesson notes','Ask how completed classes and lesson feedback will be recorded.'),('Parent conversations','Confirm the format and frequency of parent updates with the teaching team.'),('Reviews & evaluations','Agree what will be reviewed, who will review it and how results will be discussed.')]
     return '<section class="shell section audit-page-intro"><span class="eyebrow">FOR ENROLLED FAMILIES</span><h1>Learning continues<br>beyond the lesson.</h1><p>Keep learning goals, practical arrangements and feedback in one clear conversation.</p>'+entry+'</section><section class="shell section"><div class="audit-feedback-grid">'+''.join('<article class="audit-mini-card"><h2>'+t+'</h2><p>'+p+'</p></article>' for t,p in items)+'</div><aside class="audit-callout"><h2>Keep student information private.</h2><p>Use the approved, authenticated learning platform for individual reports, recordings and invoices. Do not post private student information in public comments or general messaging groups.</p></aside></section>'
 
@@ -171,7 +179,8 @@ def enhance_body(path,body):
     from page_scenes import render_scene
     key=path.strip('/')
     if key=='contact':
-        return enquiry_form('contact')
+        from enhancements import social_section
+        return enquiry_form('contact')+social_section()
     if key in COURSES and key not in ('hifz','quran-tafsir'):
         marker=body.find('</section>')+len('</section>')
         body=body[:marker]+course_brief(key)+body[marker:]
@@ -202,3 +211,4 @@ def enhance_body(path,body):
 def academic_catalog():
     stages=[('Primary foundations','Reading, number sense and confident learning habits.'),('Middle school connections','Build methods, vocabulary and subject understanding.'),('Secondary preparation','Discuss school topics, assessment and exam-board requirements.'),('Higher secondary focus','Explore subject depth, structured practice and the next academic goal.')]
     return '<section class="shell section">'+intro('ACADEMIC PATHWAYS','Support at the right stage.','Choose your school stage and bring the curriculum you follow. Subject fit, availability and lesson arrangements are agreed in the matching conversation.')+'<div class="audit-subject-match-grid">'+''.join('<article class="audit-mini-card"><h2>'+e(t)+'</h2><p>'+e(d)+'</p>'+link('Explore learning levels','/learning-levels/')+'</article>' for t,d in stages)+'</div><div class="hero-actions">'+link('Compare curricula','/curricula/',True)+link('Explore subjects','/subjects/')+link('Academic fees','/pricing/#academics-pricing')+'</div></section>'
+

@@ -98,12 +98,14 @@ Upload the rebuilt files. The original home hero is preserved in this export.
 No Python packages are needed for a normal page rebuild.
 
 RESOURCE LIBRARY
-All 647 entries are included as 643 unique original files: PDF books,
+All 647 entries are included as 643 unique resource files: PDF books,
 practice pictures and videos. Files are under assets/fcc-library/files/.
 Read links open the local original file in a new tab. The optional on-site
 reader also uses these local files, with no Drive or GitHub resource request.
 The optional Urdu Madani Qaida uses the publisher's validated 55-page edition.
-Keep the publisher credits and file contents intact.
+Publisher/author/copyright notices are preserved. PDF learning copies include
+FCC/Al-Huda support contacts; original imports remain in the GitHub asset branch.
+The reader opens individual light pages and videos use direct playback.
 
 CURRENT CONTENT SETTINGS
 The PHP enquiry endpoint starts disabled. Follow SERVER-SETUP.md to configure
@@ -151,6 +153,26 @@ def stream_resource(resource, store, destination):
                     written += len(block)
     if written != resource['bytes'] or digest.hexdigest() != resource['sha256']:
         raise ValueError(f'Incomplete or modified resource: {resource["title"]}')
+    # Original import is verified first; replace only the PDF learning copy.
+    meta=store/'delivery/fast-index.json'
+    if resource['mime'].startswith('video/') and meta.exists():
+        item=json.loads(meta.read_text()).get(resource['sha256'][:24])
+        if item and item['kind']=='video':
+            src=ROOT/'docs/assets/fcc-library/fast'/resource['sha256'][:24]/'video.mp4'
+            if src.stat().st_size!=item['bytes']:raise ValueError('Video delivery size mismatch')
+            shutil.copy2(src,destination)
+    if resource['mime']=='application/pdf' and meta.exists():
+        item=json.loads(meta.read_text()).get(resource['sha256'][:24])
+        if not item or item.get('kind')!='pdf':raise ValueError('Missing PDF delivery copy')
+        count=(item['bytes']+CHUNK_BYTES-1)//CHUNK_BYTES
+        with destination.open('wb') as output:
+            for i in range(count):
+                name=resource['sha256'][:24]+'.pdf'+(f'.part-{i+1:02}' if count>1 else '')
+                with (store/'delivery'/name).open('rb') as source:shutil.copyfileobj(source,output,1024*1024)
+        if destination.stat().st_size!=item['bytes']:raise ValueError('PDF delivery size mismatch')
+        with destination.open('rb') as source:
+            if hashlib.file_digest(source,'sha256').hexdigest()!=item['sha256']:raise ValueError('PDF delivery hash mismatch')
+
 
 
 def prepare_source(output):
@@ -158,6 +180,8 @@ def prepare_source(output):
     source.mkdir(parents=True, exist_ok=True)
     for item in ROOT.glob('*.py'):
         shutil.copy2(item, source / item.name)
+    shutil.copytree(ROOT/'scripts', source/'tools', ignore=shutil.ignore_patterns('__pycache__'))
+    shutil.copy2(ROOT/'pdf_contact_redactions.json',source/'pdf_contact_redactions.json')
     for name in ('site_content.json', 'resource_manifest.json'):
         shutil.copy2(ROOT / name, source / name)
     shutil.copy2(ROOT / 'scripts/hosting/offline_library.py', source / 'offline_library.py')
@@ -190,11 +214,23 @@ if not ORIGIN:
     delivery = source / 'resource_delivery.py'
     code = delivery.read_text(encoding='utf-8')
     local_index = '''def public_index(resources):
-    return {r['sha256'][:24]: {
+    index={r['sha256'][:24]: {
         'title': r['title'], 'mime': r['mime'], 'bytes': r['bytes'],
         'sha256': r['sha256'], 'filename': r['asset'].rsplit('/', 1)[-1],
-        'parts': [{'url': '../' + r['asset'], 'bytes': r['bytes']}]
+        'parts': [{'url': '../' + r['asset'], 'bytes': r['bytes']}],
+        'localFile': r['asset'].removeprefix('assets/')
     } for r in reversed(resources)}
+    meta=Path(__file__).parent.parent/'assets/fcc-library/fast/fast-index.json'
+    if meta.exists():
+        for key,item in json.loads(meta.read_text()).items():
+            if key not in index:continue
+            index[key]['fast']={**item,'base':'fcc-library/fast/'+key+'/'}
+            if item['kind']=='video':
+                index[key]['fast']['video']=index[key]['localFile']
+            if item['kind'] in ('pdf','video'):
+                index[key].update(bytes=item['bytes'],sha256=item['sha256'])
+                index[key]['parts'][0]['bytes']=item['bytes']
+    return index
 
 '''
     code, count = re.subn(r'def public_index\(resources\):[\s\S]*?(?=def viewer_body\(\):)', local_index, code, count=1)
@@ -250,7 +286,7 @@ def validate(output, manifest):
     return {'pages': len(pages), 'resource_entries': len(manifest['resources']),
             'unique_resource_files': len(resources), 'new_tab_read_links': read_links,
             'resource_bytes': sum(r['bytes'] for r in resources.values()),
-            'home_hero_preserved': True, 'external_resource_dependencies': 0}
+            'home_hero_preserved': True, 'external_resource_dependencies': 0, 'branded_pdf_delivery': True}
 
 
 def main():
@@ -265,6 +301,10 @@ def main():
         raise SystemExit('Use a new, empty export output path.')
     output.mkdir(parents=True)
     shutil.copytree(ROOT / 'docs', output, dirs_exist_ok=True)
+    # Optimised videos are placed at the original local resource path below.
+    # Avoid storing an identical second video in the hosting archive.
+    for video in (output/'assets/fcc-library/fast').glob('*/video.mp4'):
+        video.unlink()
     prepare_source(output)
     shutil.copytree(ROOT / 'hosting/api', output / 'api')
     shutil.copytree(ROOT / 'hosting', output / 'server-setup', ignore=shutil.ignore_patterns('.htaccess'))
@@ -298,7 +338,7 @@ def main():
     (output / 'VERIFICATION.txt').write_text(
         'PASS: complete standalone hosting export\n' +
         '\n'.join(f'{key}: {value}' for key, value in report.items()) + '\n' +
-        'All resource SHA-256 hashes matched project-source/resource_manifest.json during packaging.\n'
+        'Original import SHA-256 hashes verified before delivery processing. Branded PDF delivery hashes verified against assets/fcc-library/fast/fast-index.json.\n'
         'All local page and asset links passed. No Drive or GitHub resource links are needed.\n')
     for cache in output.rglob('__pycache__'):
         shutil.rmtree(cache)
@@ -323,10 +363,11 @@ def main():
     notes.write_text(
         'Download **Future-Cloud-Campus-Full-Hosting.zip** below. It contains the complete, editable website and all 647 resource entries.\n\n'
         'Extract the ZIP directly into your hosting document root, usually public_html. index.html must be at that root. No build is needed on the hosting server.\n\n'
-        f'{report["pages"]} pages; 643 unique local resource files; no Drive or GitHub runtime resource dependency. Size: {archive.stat().st_size:,} bytes.\n\n'
+        f'{report["pages"]} pages; 643 local resource files plus fast page previews and seekable videos; no Drive or GitHub runtime resource dependency. Size: {archive.stat().st_size:,} bytes.\n\n'
         'Optional Urdu Madani Qaida is the validated official publisher edition. Optional PHP enquiry service is included and disabled until configured and approved; see SERVER-SETUP.md.\n\n'
         f'SHA-256: `{sha}`\n', encoding='utf-8')
 
 
 if __name__ == '__main__':
     main()
+

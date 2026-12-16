@@ -48,7 +48,7 @@ assert resource_links >= len(manifest['resources']) * 2
 for r in index.values():
     assert sum(p['bytes'] for p in r['parts']) == r['bytes']
     assert all(0 < p['bytes'] <= CHUNK_BYTES for p in r['parts'])
-    assert all(p['url'].startswith('https://raw.githubusercontent.com/mujahidzareen/future-cloud-campus/fcc-resource-assets/files/') for p in r['parts'])
+    assert all(p['url'].startswith(('https://raw.githubusercontent.com/mujahidzareen/future-cloud-campus/fcc-resource-assets/files/','https://raw.githubusercontent.com/mujahidzareen/future-cloud-campus/fcc-resource-assets/delivery/')) for p in r['parts'])
 
 # Retain the exact approved home hero body, independent of cache-busting URLs.
 home = (ROOT / 'docs/index.html').read_text()

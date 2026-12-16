@@ -1,12 +1,15 @@
 {
   "admissions": {
     "endpoint": "",
-    "email": "",
-    "whatsapp": "",
+    "email": "info@futurecloudcampus.com",
+    "whatsapp": "+923370186360",
     "privacy_reviewed": false,
     "provider_name": "",
     "provider_privacy_url": "",
-    "contact_endpoint": ""
+    "contact_endpoint": "",
+    "quran_email": "info@alhudaquranacademy.uk",
+    "phone": "+923370186360",
+    "phone_display": "+92 337 0186360"
   },
   "tutors": [],
   "reviews": [],
@@ -29,12 +32,12 @@
   },
   "socials": {
     "instagram": {
-      "url": "",
-      "verified": false
+      "url": "https://www.instagram.com/futurecloudcampus?lqvp=OWxvbXdxOTlkZDd1&utm_source=qr",
+      "verified": true
     },
     "facebook": {
-      "url": "",
-      "verified": false
+      "url": "https://www.facebook.com/share/1MaeNKqdWD/?mibextid=wwXIfr",
+      "verified": true
     },
     "linkedin": {
       "url": "",
@@ -49,8 +52,12 @@
       "verified": false
     },
     "whatsapp": {
-      "url": "",
-      "verified": false
+      "url": "https://wa.me/923370186360",
+      "verified": true
+    },
+    "threads": {
+      "url": "https://www.threads.com/@futurecloudcampus?igshid=NTc4MTIwNjQ2YQ==",
+      "verified": true
     }
   },
   "sample_pricing": {
@@ -131,7 +138,7 @@
     ]
   },
   "leadership": {
-    "name": "Khawaja Tahir Shafique",
+    "name": "Khawaja Tahir Shafiq Wani",
     "photo": "",
     "photo_approved": false,
     "message": "",
@@ -142,8 +149,9 @@
     "quran": []
   },
   "portal": {
-    "url": "",
-    "verified": false
+    "url": "https://portal.futurecloudcampus.com",
+    "verified": true,
+    "label": "Parents portal"
   },
   "analytics": {
     "approved": false
@@ -158,5 +166,9 @@
     "specialist_url_verified": false
   },
   "confirmed_markets": [],
-  "confirmed_subjects": []
+  "confirmed_subjects": [],
+  "erp": {
+    "url": "https://portal.futurecloudcampus.com/ords/r/f2/f2-erp/",
+    "verified": true
+  }
 }

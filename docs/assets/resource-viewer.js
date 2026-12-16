@@ -1,39 +1,67 @@
 'use strict';
 (()=>{
  const root=document.querySelector('[data-resource-viewer]');if(!root)return;
- const manifestURL=new URL('resource-index.json',document.currentScript.src);
+ const assets=new URL('.',document.currentScript.src),query=new URLSearchParams(location.search);
  const title=root.querySelector('[data-resource-title]'),info=root.querySelector('[data-resource-info]'),status=root.querySelector('[data-resource-status]'),message=root.querySelector('[data-resource-message]'),progress=root.querySelector('[data-resource-progress]'),content=root.querySelector('[data-resource-content]'),download=root.querySelector('[data-resource-download]'),open=root.querySelector('[data-resource-open]'),retry=root.querySelector('[data-resource-retry]');
- const query=new URLSearchParams(location.search);let currentURL=null,working=false;
+ const key=query.get('file');let resource=null,blobURL=null,busy=false,pageNumber=1,requestNumber=0;
+ const url=value=>new URL(value,assets).href;
  const size=n=>n>=1e6?`${(n/1e6).toFixed(1)} MB`:`${Math.max(1,Math.round(n/1000))} KB`;
- async function load(){
-  if(working)return;working=true;status.hidden=false;status.classList.remove('is-error');retry.hidden=true;progress.value=0;content.hidden=true;download.hidden=true;open.hidden=true;content.replaceChildren();
-  if(currentURL){URL.revokeObjectURL(currentURL);currentURL=null;}
-  try{
-   const key=query.get('file');if(!/^[a-f0-9]{24}$/.test(key||''))throw new Error('Choose a resource from the library to open it here.');
-   const response=await fetch(manifestURL,{cache:'no-cache'});if(!response.ok)throw new Error('The resource library could not load. Please try again.');
-   const index=await response.json(),r=index[key];if(!r)throw new Error('This resource was not found. Please choose it again from the library.');
-   title.textContent=r.title;document.title=`${r.title} | FCC Resource Reader`;info.textContent=`${r.mime==='application/pdf'?'PDF':r.mime.startsWith('video/')?'Video':'Image'} · ${size(r.bytes)} · Original resource`;
-   message.textContent=`Opening ${r.title}… Larger files may take a moment.`;
-   let received=0;const chunks=[];
-   for(const part of r.parts){
-    const result=await fetch(part.url,{cache:'force-cache',credentials:'omit'});if(!result.ok)throw new Error('This file could not load. Check your connection and try again.');
-    let partBytes=0;
-    if(result.body){const reader=result.body.getReader();while(true){const {done,value}=await reader.read();if(done)break;chunks.push(value);received+=value.byteLength;partBytes+=value.byteLength;progress.value=Math.min(100,received/r.bytes*100);message.textContent=`Loading your resource: ${size(received)} of ${size(r.bytes)}`;}}
-    else{const value=new Uint8Array(await result.arrayBuffer());chunks.push(value);received+=value.byteLength;partBytes=value.byteLength;progress.value=received/r.bytes*100;}
-    if(partBytes!==part.bytes)throw new Error('The file download was incomplete. Please try again.');
-   }
-   if(received!==r.bytes)throw new Error('The file download was incomplete. Please try again.');
-   const blob=new Blob(chunks,{type:r.mime});currentURL=URL.createObjectURL(blob);
-   download.href=currentURL;download.download=r.title.replace(/[^\p{L}\p{N} -]/gu,'').trim().slice(0,110)+'.'+r.filename.split('.').pop();download.hidden=false;open.href=currentURL;open.hidden=false;
-   let media;
-   if(r.mime==='application/pdf'){media=document.createElement('iframe');media.title=r.title;media.src=currentURL+'#view=FitH';}
-   else if(r.mime.startsWith('image/')){media=document.createElement('img');media.alt=r.title;media.src=currentURL;}
-   else if(r.mime.startsWith('video/')){media=document.createElement('video');media.controls=true;media.playsInline=true;media.preload='metadata';media.setAttribute('aria-label',r.title);media.src=currentURL;}
-   else throw new Error('Use Download to save this file.');
-   content.append(media);content.hidden=false;status.hidden=true;
-   if(query.get('download')==='1')download.click();
-  }catch(error){status.classList.add('is-error');message.textContent=error.message||'Something went wrong while opening this file.';retry.hidden=false;}
-  finally{working=false;}
+ const error=text=>{status.hidden=false;status.classList.add('is-error');message.textContent=text;retry.hidden=false;progress.hidden=true;};
+ const ready=()=>{status.hidden=true;status.classList.remove('is-error');content.hidden=false;retry.hidden=true;};
+ async function pdf(){
+  const base=url(resource.fast.base),meta=await fetch(new URL('pages.json',base),{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('The page index could not load.');return r.json();});
+  if(!Array.isArray(meta.pages)||!meta.pages.length)throw Error('No reading pages were found.');
+  const tools=document.createElement('div');tools.className='resource-page-controls';tools.setAttribute('aria-label','PDF page controls');
+  const prev=document.createElement('button'),next=document.createElement('button'),zoom=document.createElement('button'),number=document.createElement('input'),label=document.createElement('label'),count=document.createElement('span'),viewport=document.createElement('div'),picture=document.createElement('img'),textToggle=document.createElement('button'),transcript=document.createElement('pre'),pageStatus=document.createElement('p');
+  for(const b of [prev,next,zoom,textToggle]){b.type='button';b.className='btn secondary';}
+  prev.textContent='Previous';next.textContent='Next';zoom.textContent='Zoom in';textToggle.textContent='Page text';textToggle.setAttribute('aria-expanded','false');
+  number.type='number';number.min='1';number.max=String(meta.pages.length);number.inputMode='numeric';number.setAttribute('aria-label','Page number');label.append('Page ',number);count.textContent=' of '+meta.pages.length;
+  tools.append(prev,label,count,next,zoom,textToggle);viewport.className='resource-page-viewport';picture.className='resource-pdf-page';picture.decoding='async';picture.fetchPriority='high';viewport.append(picture);transcript.className='resource-page-text';transcript.hidden=true;transcript.dir='auto';pageStatus.className='resource-page-status';pageStatus.setAttribute('role','status');
+  content.replaceChildren(tools,pageStatus,viewport,transcript);content.hidden=false;
+  async function go(value){
+   pageNumber=Math.max(1,Math.min(meta.pages.length,Number(value)||1));const current=++requestNumber,p=pageNumber,file=`p${String(p).padStart(4,'0')}`,dimensions=meta.pages[p-1];number.value=String(p);prev.disabled=p===1;next.disabled=p===meta.pages.length;transcript.hidden=true;textToggle.setAttribute('aria-expanded','false');pageStatus.textContent='Opening page '+p+'…';
+   picture.alt=`${resource.title} — page ${p} of ${meta.pages.length}`;picture.width=dimensions.width;picture.height=dimensions.height;
+   picture.onload=()=>{if(current!==requestNumber)return;ready();pageStatus.textContent=`Page ${p} of ${meta.pages.length}`;performance.mark('fcc-resource-visible');if(p<meta.pages.length){const prefetch=new Image();prefetch.fetchPriority='low';prefetch.src=new URL(`p${String(p+1).padStart(4,'0')}.webp`,base).href;}};
+   picture.onerror=()=>{if(current===requestNumber)error('This page could not load. Check your connection and choose Try again.');};picture.src=new URL(file+'.webp',base).href;
+   const locationURL=new URL(location.href);locationURL.searchParams.set('page',String(p));history.replaceState(null,'',locationURL);
+  }
+  prev.addEventListener('click',()=>go(pageNumber-1));next.addEventListener('click',()=>go(pageNumber+1));number.addEventListener('change',()=>go(number.value));number.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go(number.value);}});
+  zoom.addEventListener('click',()=>{const expanded=viewport.classList.toggle('is-zoomed');zoom.textContent=expanded?'Fit page':'Zoom in';zoom.setAttribute('aria-pressed',String(expanded));});
+  textToggle.addEventListener('click',async()=>{if(!transcript.hidden){transcript.hidden=true;textToggle.setAttribute('aria-expanded','false');return;}const p=pageNumber;transcript.textContent='Opening page text…';transcript.hidden=false;textToggle.setAttribute('aria-expanded','true');try{const r=await fetch(new URL(`p${String(p).padStart(4,'0')}.txt`,base),{cache:'force-cache'});if(!r.ok)throw Error();const text=await r.text();if(p===pageNumber)transcript.textContent=text||'This page is an image. Use the full PDF or ask the teaching team for an accessible explanation.';}catch{transcript.textContent='Page text is unavailable. Please use the visual page or contact the teaching team.';}});
+  content.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;if(e.key==='ArrowRight'){e.preventDefault();go(pageNumber+1);}if(e.key==='ArrowLeft'){e.preventDefault();go(pageNumber-1);}});
+  await go(query.get('page')||1);
  }
- retry.addEventListener('click',load);load();
+ async function show(){
+  status.hidden=false;status.classList.remove('is-error');progress.hidden=true;retry.hidden=true;content.replaceChildren();content.hidden=true;
+  try{
+   if(!/^[a-f0-9]{24}$/.test(key||''))throw Error('Choose a resource from the library to open it here.');
+   const r=await fetch(new URL('resource-index.json',assets),{cache:'no-cache'});if(!r.ok)throw Error('The resource library could not load.');resource=(await r.json())[key];if(!resource)throw Error('This resource was not found.');
+   title.textContent=resource.title;document.title=`${resource.title} | FCC Resource Reader`;info.textContent=`${resource.mime==='application/pdf'?'PDF learning copy':resource.mime.startsWith('video/')?'Video':'Image'} · ${size(resource.bytes)}`;download.hidden=false;download.textContent='Download file';open.hidden=true;
+   message.textContent='Opening your resource…';
+   if(resource.fast?.kind==='pdf'){await pdf();}
+   else if(resource.fast?.kind==='video'){
+    const video=document.createElement('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.poster=url(resource.fast.base+'poster.webp');video.setAttribute('aria-label',resource.title);video.src=url(resource.fast.video||resource.fast.base+'video.mp4');video.addEventListener('loadedmetadata',()=>{ready();performance.mark('fcc-resource-visible');});video.addEventListener('error',()=>error('This video could not load. Please retry or download the file.'));content.append(video);content.hidden=false;
+   }else if(resource.mime.startsWith('image/')){
+    const image=document.createElement('img');image.alt=resource.title;image.decoding='async';image.fetchPriority='high';image.onload=()=>{ready();performance.mark('fcc-resource-visible');};image.onerror=()=>error('This picture could not load. Please retry.');image.src=resource.fast?url(resource.fast.base+'image.webp'):resource.parts[0].url;content.append(image);
+   }else if(resource.mime==='application/pdf'&&resource.parts.length===1&&new URL(resource.parts[0].url,location.href).origin===location.origin){
+    const frame=document.createElement('iframe');frame.title=resource.title;frame.src=new URL(resource.parts[0].url,location.href).href+'#view=FitH';frame.onload=ready;content.append(frame);content.hidden=false;
+   }else throw Error('The fast reading copy is unavailable. You can still download this file.');
+   if(query.get('download')==='1')save();
+  }catch(e){error(e.message||'This resource could not open. Please try again.');}
+ }
+ async function save(){
+  if(busy||!resource)return;busy=true;download.setAttribute('aria-disabled','true');const old=download.textContent;download.textContent='Preparing download…';
+  try{
+   if(resource.localFile){const a=document.createElement('a');a.href=url(resource.localFile);a.download=resource.filename;a.click();return;}
+   const chunks=[];let received=0;
+   for(const part of resource.parts){const r=await fetch(part.url,{cache:'force-cache',credentials:'omit'});if(!r.ok)throw Error('Download unavailable. Please retry.');let count=0;
+    if(r.body){const reader=r.body.getReader();while(true){const{done,value}=await reader.read();if(done)break;chunks.push(value);count+=value.byteLength;received+=value.byteLength;download.textContent=`Downloading ${Math.min(100,Math.round(received/resource.bytes*100))}%`;}}
+    else{const bytes=new Uint8Array(await r.arrayBuffer());chunks.push(bytes);count=bytes.length;received+=count;}
+    if(count!==part.bytes)throw Error('The download was incomplete. Please retry.');
+   }
+   if(received!==resource.bytes)throw Error('The download was incomplete. Please retry.');
+   if(blobURL)URL.revokeObjectURL(blobURL);blobURL=URL.createObjectURL(new Blob(chunks,{type:resource.mime}));const a=document.createElement('a');a.href=blobURL;a.download=resource.title.replace(/[^\p{L}\p{N} -]/gu,'').slice(0,110)+'.'+resource.filename.split('.').pop();a.click();
+  }catch(e){error(e.message);}finally{busy=false;download.removeAttribute('aria-disabled');download.textContent=old;}
+ }
+ download.addEventListener('click',e=>{e.preventDefault();save();});retry.addEventListener('click',show);show();
 })();

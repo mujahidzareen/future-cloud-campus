@@ -1,5 +1,6 @@
 """Deterministic resource layout shared by the publisher and website builder."""
-from pathlib import PurePosixPath
+from pathlib import PurePosixPath, Path
+import json, os
 
 RESOURCE_BRANCH = 'fcc-resource-assets'
 RAW_ROOT = 'https://raw.githubusercontent.com/mujahidzareen/future-cloud-campus/' + RESOURCE_BRANCH
@@ -15,11 +16,22 @@ def parts(resource):
     ]
 
 def public_index(resources):
-    return {r['sha256'][:24]: {
+    index={r['sha256'][:24]: {
         'title': r['title'], 'mime': r['mime'], 'bytes': r['bytes'],
         'sha256': r['sha256'], 'filename': PurePosixPath(r['asset']).name,
         'parts': [{'url': RAW_ROOT + '/' + p['path'], 'bytes': p['bytes']} for p in parts(r)]
     } for r in reversed(resources)}
+    assets=Path(os.environ.get('FCC_FAST_ASSETS', str(Path(__file__).parent/'docs/assets/fcc-library/fast')))
+    meta=assets/'fast-index.json'
+    if meta.exists():
+        for key,item in json.loads(meta.read_text()).items():
+            if key not in index:continue
+            record=index[key];record['fast']={**item,'base':'fcc-library/fast/'+key+'/'}
+            if item['kind']=='pdf':
+                record.update(bytes=item['bytes'],sha256=item['sha256'])
+                count=(item['bytes']+CHUNK_BYTES-1)//CHUNK_BYTES
+                record['parts']=[{'url':RAW_ROOT+'/delivery/'+key+'.pdf'+(f'.part-{n+1:02}' if count>1 else ''),'bytes':min(CHUNK_BYTES,item['bytes']-n*CHUNK_BYTES)} for n in range(count)]
+    return index
 
 def viewer_body():
     return '''<section class="resource-viewer" data-resource-viewer>

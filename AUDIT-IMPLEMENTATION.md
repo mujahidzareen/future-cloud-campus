@@ -9,7 +9,7 @@ The audit says it relies on inherited observations and proposed architecture rat
 - Preserved the approved home hero byte-for-byte. Added academic/Quran programme choices and a four-step managed learning journey below it.
 - Added an Academics overview, Quran primary navigation, AL-Huda identity within FCC, separate academic/Quran pricing enquiry panels, Hifz and Tafsir enquiry pathways, and clearer Quran course outcomes/teaching/review arrangements.
 - Added a family learning hub and links from parent/progress pages. An external portal button appears only for a verified configured URL. No fake login, empty coming-soon route or public student records.
-- Replaced invented/example people, testimonials and sample currency prices with teacher-matching guidance, feedback information and a quote journey. Verified, permissioned content can be enabled through configuration. Retained the user-supplied CEO name, Khawaja Tahir Shafique; used the FCC brand illustration until an approved portrait/message is supplied.
+- Replaced invented/example people, testimonials and sample currency prices with teacher-matching guidance, feedback information and a quote journey. Verified, permissioned content can be enabled through configuration. Retained the user-supplied CEO name, Khawaja Tahir Shafiq Wani; used the FCC brand illustration until an approved portrait/message is supplied.
 - Replaced the long preview booking wizard with a short adult enquiry form, progressive optional timing details, inline errors, retry-safe receipt flow and honest unavailable state. Contact has its own form and one page heading.
 - Added optional PHP hosting intake with private SQLite storage, CSRF/origin checks, bounded input, required consent, honeypot, rate limits, transactional outbox, deduplication, notification/CRM retries and CLI operations. Starts disabled; configuration and approved privacy information are required. GitHub Pages does not execute PHP.
 - Added fuller privacy, cookie, enrolment, cancellation, attendance, recording, safeguarding, complaints and accessibility guidance. These explain current operation and what must be confirmed; they are not operator-approved legal policies.
@@ -62,3 +62,11 @@ The hosting workflow verifies all original-resource hashes, all local package li
 ## Activation details still needed
 
 Official controller/business contact, verified WhatsApp/social URLs, approved CEO portrait/message, staff bios/photos and parent testimonials with permission, actual academic/Quran fees/currency/class duration, approved policy wording, live hosting/domain and private server configuration, notification deliverability, authorised CRM mapping and secure LMS URL. See SERVER-SETUP.md. Never commit credentials or real student/admissions data.
+
+
+
+## Official contact and resource update
+
+The operator has supplied the current CEO name, +92 337 0186360, info@futurecloudcampus.com, info@alhudaquranacademy.uk, parents portal, ERP and Facebook/Instagram/Threads links. These contacts and links are now configured publicly. This does not activate an unconfigured enquiry backend or assert approval of legal policies, fees, staff portraits or testimonials.
+
+The resource reader now uses individual small PDF page images, on-demand page text, WebP images and direct metadata-first MP4 playback. Full resource downloading occurs only on an explicit download action. PDF learning copies contain current support contacts; promotional contact strings are redacted while author/publisher/copyright notices are preserved. Original imports remain immutable in the source resource branch. RESOURCE-CONTACT-REPORT.json records changes and preserved notices. A 3–4 second initial display is a performance target, not a universal network guarantee.

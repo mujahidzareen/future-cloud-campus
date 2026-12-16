@@ -2,7 +2,7 @@ name: Verify audit upgrade and publish updated website
 on:
   workflow_dispatch:
   push:
-    branches: [main, audit-improvements-2026-12-16]
+    branches: [main]
     paths-ignore: ['docs/**', 'README.md']
 permissions:
   contents: write
@@ -14,7 +14,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,6 +24,27 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y php-cli php-sqlite3 php-mbstring php-curl
+      - name: Check out original resource store
+        uses: actions/checkout@v4
+        with:
+          ref: fcc-resource-assets
+          path: resource-store
+      - name: Install verified media/PDF tools
+        run: |
+          sudo apt-get install -y ffmpeg tesseract-ocr
+          python -m pip install pymupdf==1.26.6 pikepdf==10.18.4 pillow==13.0.0
+      - name: Prepare fast reading and branded PDF copies
+        run: >-
+          python -u scripts/prepare_fast_resources.py
+          --resource-store resource-store
+          --output docs/assets/fcc-library/fast
+          --pdf-store "$RUNNER_TEMP/fcc-delivery"
+          --workers 4
+      - name: Verify resource delivery
+        run: python -B tests/verify_fast_resources.py "$RUNNER_TEMP/fcc-delivery"
+      - name: Retain PDF delivery copies
+        if: github.ref == 'refs/heads/main'
+        run: python -u scripts/publish_delivery_assets.py --store resource-store --pdf-store "$RUNNER_TEMP/fcc-delivery"
       - name: Build and verify static website
         env:
           FCC_INDEXABLE: '1'
@@ -40,14 +61,16 @@ jobs:
           python tests/test_intake_http.py
       - name: Verify standalone rebuild
         run: python scripts/build_hosting_package.py --prepare-only --output "$RUNNER_TEMP/fcc-prepare-check"
+      - name: Export resource change report
+        run: cp "$RUNNER_TEMP/fcc-delivery/contact-report.json" RESOURCE-CONTACT-REPORT.json
       - name: Retain generated public website
         if: github.ref == 'refs/heads/main'
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs
+          git add docs RESOURCE-CONTACT-REPORT.json
           if ! git diff --cached --quiet; then
-            git commit -m 'Publish verified audit improvements'
+            git commit -m 'Publish official contacts and fast resource delivery'
             git push origin HEAD:main
           fi
       - name: Upload Pages website
@@ -96,6 +119,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PACKAGE_TAG: fcc-audit-${{ github.run_id }}
         run: |
-          gh release create "$PACKAGE_TAG" --draft --target "$GITHUB_SHA" --title 'Future Cloud Campus — Audit Update' --notes-file "$RUNNER_TEMP/fcc-hosting-notes.md"
+          gh release create "$PACKAGE_TAG" --draft --target "$GITHUB_SHA" --title 'Future Cloud Campus — Contacts & Fast Resources' --notes-file "$RUNNER_TEMP/fcc-hosting-notes.md"
           gh release upload "$PACKAGE_TAG" "$RUNNER_TEMP/Future-Cloud-Campus-Full-Hosting.zip" --clobber
           gh release edit "$PACKAGE_TAG" --draft=false
+
