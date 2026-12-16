@@ -39,17 +39,20 @@ def contact_line(text):
     return bool(CONTACT.search(text) or (re.search(r'phone|tel\b|fax|whatsapp|mobile|call|UAN',text,re.I) and PHONE.search(text)))
 
 def ocr_lines(page,clip,temp):
-    scale=3 if clip.height<page.rect.height*.5 else 1.8
+    margin=clip.height<page.rect.height*.5
+    # Oversized scans sometimes encode device pixels as PDF points. Bound the
+    # actual OCR bitmap, keeping the coordinate transform for redaction boxes.
+    scale=min(3 if margin else 1.8,1600/clip.width,2200/clip.height)
     pix=page.get_pixmap(matrix=fitz.Matrix(scale,scale),clip=clip,alpha=False)
-    path=temp/'ocr.png';pix.save(path)
-    run=subprocess.run(['tesseract',str(path),'stdout','-l','eng','--psm','6' if scale==3 else '11','tsv'],capture_output=True,text=True,timeout=30,env=dict(os.environ,OMP_THREAD_LIMIT='1'))
+    path=temp/'ocr.ppm';pix.save(path)
+    run=subprocess.run(['tesseract',str(path),'stdout','-l','eng','--psm','6' if margin else '11','tsv'],capture_output=True,text=True,timeout=30,env=dict(os.environ,OMP_THREAD_LIMIT='1'))
     if run.returncode:raise RuntimeError('OCR failed')
     groups={}
     for x in csv.DictReader(io.StringIO(run.stdout),delimiter='\t'):
         try:
             if not x.get('text','').strip() or float(x['conf'])<35:continue
             key=(x['block_num'],x['par_num'],x['line_num']);groups.setdefault(key,[]).append(x)
-        except (ValueError,KeyError):continue
+        except (ValueError,KeyError,TypeError):continue
     lines=[]
     for words in groups.values():
         text=' '.join(w['text'] for w in words)
@@ -82,6 +85,7 @@ def safe_redactions(page,number,total,temp,key):
         # Credit/legal statements are never relabelled as FCC authorship.
         nearby=' '.join(page.get_textbox(fitz.Rect(max(0,rect.x0-15),max(0,rect.y0-10),min(page.rect.width,rect.x1+15),min(page.rect.height,rect.y1+10))).split())
         if PROTECTED.search(line+' '+nearby):retained.append({'page':number+1,'text':line,'reason':'publisher/copyright/author credit'});continue
+        rect=rect & page.rect
         if rect.is_empty:continue
         rects.append(rect)
         # Match the local page background; this avoids white patches on tinted pages.
@@ -139,12 +143,12 @@ def pdf_resource(r,source,folder,pdf_store,temp):
             try:
                 with Image.open(io.BytesIO(raw['image'])) as original:
                     if original.mode not in ('RGB','L','CMYK'):continue
-                    image=original.convert('RGB');image.thumbnail((2000,2800),Image.Resampling.LANCZOS)
-                    stream=io.BytesIO();image.save(stream,'JPEG',quality=88,subsampling=0,optimize=True)
+                    image=original.convert('RGB');image.thumbnail((1800,2500),Image.Resampling.LANCZOS)
+                    stream=io.BytesIO();image.save(stream,'JPEG',quality=86,subsampling=0,optimize=True)
                     if len(stream.getvalue())<len(raw['image'])*.94:page.replace_image(xref,stream=stream.getvalue())
             except (OSError,ValueError):continue
     cleaned=temp/'cleaned.pdf'
-    document.save(cleaned,garbage=4,deflate=True);document.close()
+    document.save(cleaned,garbage=3,deflate=True);document.close()
     document=fitz.open(cleaned)
     for n,page in enumerate(document):
         new=out.new_page(width=page.rect.width,height=page.rect.height+52)
@@ -162,7 +166,7 @@ def pdf_resource(r,source,folder,pdf_store,temp):
         first=out[0];first.insert_textbox(fitz.Rect(12,first.rect.height-14,first.rect.width-12,first.rect.height-1),credits,fontsize=4.9,fontname='helv',color=(.2,.3,.4))
     out.set_metadata({k:v for k,v in original_meta.items() if k in ('title','author','subject','keywords','creator','producer','creationDate','modDate')})
     out.set_metadata({**out.metadata,'subject':(out.metadata.get('subject') or '')+' | FCC/Al-Huda learning support copy. Original author/publisher credits retained.'})
-    draft=temp/'branded.pdf';out.save(draft,garbage=4,deflate=True);out.close();document.close()
+    draft=temp/'branded.pdf';out.save(draft,garbage=3,deflate=True);out.close();document.close()
     final=pdf_store/(r['sha256'][:24]+'.pdf');final.parent.mkdir(parents=True,exist_ok=True)
     with pikepdf.open(draft) as q:q.save(final,linearize=True,compress_streams=True)
     check=fitz.open(final)
@@ -173,7 +177,7 @@ def pdf_resource(r,source,folder,pdf_store,temp):
         im=Image.frombytes('RGB',(image.width,image.height),image.samples)
         target=folder/f'p{n+1:04}.webp';quality=76
         while True:
-            im.save(target,'WEBP',quality=quality,method=4)
+            im.save(target,'WEBP',quality=quality,method=2)
             if target.stat().st_size<=180_000 or quality<=54:break
             quality-=8
         text=page.get_text(clip=fitz.Rect(0,0,page.rect.width,page.rect.height-52)).strip();(folder/f'p{n+1:04}.txt').write_text(text,encoding='utf-8')
@@ -204,6 +208,7 @@ def image_resource(r,source,folder,temp):
 
 def run_task(args):
     r,store,local,output,pdf_store=args;key=r['sha256'][:24];folder=output/key;folder.mkdir(parents=True,exist_ok=True)
+    print('Processing',key,r['title'],flush=True)
     with tempfile.TemporaryDirectory(prefix='fcc-resource-') as td:
         temp=Path(td);source=source_file(r,store,local,temp)
         if r['mime']=='application/pdf':entry,report=pdf_resource(r,source,folder,pdf_store,temp)
@@ -215,6 +220,7 @@ def task(args):
     try:return run_task(args)
     except Exception as e:
         import traceback
+        traceback.print_exc()
         raise RuntimeError(args[0]['title']+'\n'+traceback.format_exc()) from None
 
 def main():

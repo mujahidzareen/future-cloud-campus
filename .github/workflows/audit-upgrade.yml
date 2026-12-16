@@ -12,7 +12,53 @@ concurrency:
   group: fcc-audit-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  prepare:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - id: saved
+        uses: actions/cache/restore@v4
+        with:
+          path: batches/${{ matrix.batch }}
+          key: fcc-batch-v2-${{ matrix.batch }}-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          lookup-only: true
+      - if: steps.saved.outputs.cache-hit != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: steps.saved.outputs.cache-hit != 'true'
+        id: plan
+        run: python scripts/resource_batches.py plan ${{ matrix.batch }} >> "$GITHUB_OUTPUT"
+      - if: steps.saved.outputs.cache-hit != 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: fcc-resource-assets
+          path: resource-store
+          sparse-checkout-cone-mode: false
+          sparse-checkout: ${{ steps.plan.outputs.paths }}
+      - if: steps.saved.outputs.cache-hit != 'true'
+        name: Prepare media batch
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg tesseract-ocr
+          python -m pip install pymupdf==1.26.6 pikepdf==10.18.4 pillow==13.0.0
+          python -u scripts/prepare_fast_resources.py --resource-store resource-store --output batches/${{ matrix.batch }}/fast --pdf-store batches/${{ matrix.batch }}/pdf --workers 4 --ids ${{ steps.plan.outputs.ids }}
+      - if: steps.saved.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: batches/${{ matrix.batch }}
+          key: fcc-batch-v2-${{ matrix.batch }}-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
   verify:
+    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -24,36 +70,98 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y php-cli php-sqlite3 php-mbstring php-curl
-      - name: Restore verified resource delivery cache
-        id: fast_cache
-        uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
-          path: |
-            docs/assets/fcc-library/fast
-            ${{ runner.temp }}/fcc-delivery
-          key: fcc-fast-v1-${{ hashFiles('scripts/prepare_fast_resources.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
-      - name: Check out original resource store
-        if: steps.fast_cache.outputs.cache-hit != 'true'
-        uses: actions/checkout@v4
+          path: batches/0
+          key: fcc-batch-v2-0-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: batches/1
+          key: fcc-batch-v2-1-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: batches/2
+          key: fcc-batch-v2-2-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: batches/3
+          key: fcc-batch-v2-3-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: batches/4
+          key: fcc-batch-v2-4-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: batches/5
+          key: fcc-batch-v2-5-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: batches/6
+          key: fcc-batch-v2-6-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: batches/7
+          key: fcc-batch-v2-7-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: batches/8
+          key: fcc-batch-v2-8-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: batches/9
+          key: fcc-batch-v2-9-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: batches/10
+          key: fcc-batch-v2-10-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: batches/11
+          key: fcc-batch-v2-11-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: batches/12
+          key: fcc-batch-v2-12-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: batches/13
+          key: fcc-batch-v2-13-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: batches/14
+          key: fcc-batch-v2-14-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          fail-on-cache-miss: true
+      - uses: actions/cache/restore@v4
+        with:
+          path: batches/15
+          key: fcc-batch-v2-15-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          fail-on-cache-miss: true
+      - name: Combine resource batches
+        run: python scripts/resource_batches.py merge "$RUNNER_TEMP/fcc-delivery"
+      - uses: actions/checkout@v4
         with:
           ref: fcc-resource-assets
           path: resource-store
-      - name: Install verified media/PDF tools
-        run: |
-          sudo apt-get install -y ffmpeg tesseract-ocr
-          python -m pip install pymupdf==1.26.6 pikepdf==10.18.4 pillow==13.0.0
-      - name: Prepare fast reading and branded PDF copies
-        if: steps.fast_cache.outputs.cache-hit != 'true'
-        run: >-
-          python -u scripts/prepare_fast_resources.py
-          --resource-store resource-store
-          --output docs/assets/fcc-library/fast
-          --pdf-store "$RUNNER_TEMP/fcc-delivery"
-          --workers 4
+          sparse-checkout: delivery
+      - run: python -m pip install pymupdf==1.26.6
       - name: Verify resource delivery
         run: python -B tests/verify_fast_resources.py "$RUNNER_TEMP/fcc-delivery"
       - name: Retain PDF delivery copies
-        if: github.ref == 'refs/heads/main' && steps.fast_cache.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main'
         run: python -u scripts/publish_delivery_assets.py --store resource-store --pdf-store "$RUNNER_TEMP/fcc-delivery"
       - name: Build and verify static website
         env:
@@ -80,7 +188,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add docs RESOURCE-CONTACT-REPORT.json
           if ! git diff --cached --quiet; then
-            git commit -m 'Publish official contacts and fast resource delivery'
+            git commit -q -m 'Publish official contacts and fast resource delivery'
             git push origin HEAD:main
           fi
       - name: Upload Pages website
@@ -129,7 +237,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PACKAGE_TAG: fcc-audit-${{ github.run_id }}
         run: |
-          gh release create "$PACKAGE_TAG" --draft --target "$GITHUB_SHA" --title 'Future Cloud Campus — Contacts & Fast Resources' --notes-file "$RUNNER_TEMP/fcc-hosting-notes.md"
+          if ! gh release view "$PACKAGE_TAG" >/dev/null 2>&1; then
+            gh release create "$PACKAGE_TAG" --draft --target "$GITHUB_SHA" --title 'Future Cloud Campus — Contacts & Fast Resources' --notes-file "$RUNNER_TEMP/fcc-hosting-notes.md"
+          fi
           gh release upload "$PACKAGE_TAG" "$RUNNER_TEMP/Future-Cloud-Campus-Full-Hosting.zip" --clobber
           gh release edit "$PACKAGE_TAG" --draft=false
 
