@@ -122,6 +122,7 @@ def credit_names(removed):
 def pdf_resource(r,source,folder,pdf_store,temp):
     document=fitz.open(source);out=fitz.open();removed=[];retained=[];page_texts=[]
     original_meta=document.metadata
+    first_content=next((n+1 for n,p in enumerate(document) if p.get_contents()),1)
     for n,page in enumerate(document):
         changes,kept,text=safe_redactions(page,n,len(document),temp,r['sha256'][:24])
         removed.extend(changes);retained.extend(kept);page_texts.append(text)
@@ -147,7 +148,8 @@ def pdf_resource(r,source,folder,pdf_store,temp):
     document=fitz.open(cleaned)
     for n,page in enumerate(document):
         new=out.new_page(width=page.rect.width,height=page.rect.height+52)
-        new.show_pdf_page(fitz.Rect(0,0,page.rect.width,page.rect.height),document,n)
+        if page.get_contents():
+            new.show_pdf_page(fitz.Rect(0,0,page.rect.width,page.rect.height),document,n)
         new.draw_rect(fitz.Rect(0,page.rect.height,page.rect.width,page.rect.height+52),fill=(.95,.97,1),color=None)
         lines=['Future Cloud Campus | Al-Huda Quran Academy',PUBLIC_CONTACT['phone_display']+' | '+PUBLIC_CONTACT['email'],PUBLIC_CONTACT['quran_email']+' | Learning support copy; original authorship retained']
         for i,line in enumerate(lines):
@@ -179,7 +181,7 @@ def pdf_resource(r,source,folder,pdf_store,temp):
     check.close()
     report={'pages':len(pages),'removed_contacts':removed,'preserved_notices':retained,'source_credit_names':names,'pdf_sha256':sha(final),'pdf_bytes':final.stat().st_size,'linearized':True}
     (folder/'pages.json').write_text(json.dumps({'title':r['title'],'pages':pages}))
-    return {'kind':'pdf','pages':len(pages),'bytes':final.stat().st_size,'sha256':sha(final),'filename':final.name},report
+    return {'kind':'pdf','pages':len(pages),'startPage':first_content,'bytes':final.stat().st_size,'sha256':sha(final),'filename':final.name},report
 
 def video_resource(r,source,folder,temp):
     output=folder/'video.mp4'

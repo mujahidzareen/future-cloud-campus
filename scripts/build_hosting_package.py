@@ -285,7 +285,8 @@ def validate(output, manifest):
             raise ValueError('Retired page reintroduced')
     return {'pages': len(pages), 'resource_entries': len(manifest['resources']),
             'unique_resource_files': len(resources), 'new_tab_read_links': read_links,
-            'resource_bytes': sum(r['bytes'] for r in resources.values()),
+            'resource_bytes': sum((output/path).stat().st_size for path in resources),
+            'original_resource_bytes': sum(r['bytes'] for r in resources.values()),
             'home_hero_preserved': True, 'external_resource_dependencies': 0, 'branded_pdf_delivery': True}
 
 
@@ -311,7 +312,7 @@ def main():
     shutil.copy2(ROOT / 'hosting/.htaccess', output / '.htaccess')
     (output / 'server-setup/.htaccess').write_text('Require all denied\n')
     (output / 'project-source/.htaccess').write_text('Require all denied\n')
-    for name in ('AUDIT-IMPLEMENTATION.md', 'hosting/SERVER-SETUP.md'):
+    for name in ('AUDIT-IMPLEMENTATION.md', 'RESOURCE-DELIVERY-NOTES.md', 'hosting/SERVER-SETUP.md'):
         shutil.copy2(ROOT / name, output / Path(name).name)
     manifest = json.loads((ROOT / 'resource_manifest.json').read_text(encoding='utf-8'))
     unique = {r['asset']: r for r in manifest['resources']}

@@ -29,7 +29,7 @@
   zoom.addEventListener('click',()=>{const expanded=viewport.classList.toggle('is-zoomed');zoom.textContent=expanded?'Fit page':'Zoom in';zoom.setAttribute('aria-pressed',String(expanded));});
   textToggle.addEventListener('click',async()=>{if(!transcript.hidden){transcript.hidden=true;textToggle.setAttribute('aria-expanded','false');return;}const p=pageNumber;transcript.textContent='Opening page text…';transcript.hidden=false;textToggle.setAttribute('aria-expanded','true');try{const r=await fetch(new URL(`p${String(p).padStart(4,'0')}.txt`,base),{cache:'force-cache'});if(!r.ok)throw Error();const text=await r.text();if(p===pageNumber)transcript.textContent=text||'This page is an image. Use the full PDF or ask the teaching team for an accessible explanation.';}catch{transcript.textContent='Page text is unavailable. Please use the visual page or contact the teaching team.';}});
   content.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;if(e.key==='ArrowRight'){e.preventDefault();go(pageNumber+1);}if(e.key==='ArrowLeft'){e.preventDefault();go(pageNumber-1);}});
-  await go(query.get('page')||1);
+  await go(query.get('page')||resource.fast.startPage||1);
  }
  async function show(){
   status.hidden=false;status.classList.remove('is-error');progress.hidden=true;retry.hidden=true;content.replaceChildren();content.hidden=true;
