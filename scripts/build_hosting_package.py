@@ -100,12 +100,12 @@ No Python packages are needed for a normal page rebuild.
 RESOURCE LIBRARY
 All 647 entries are included as 643 unique resource files: PDF books,
 practice pictures and videos. Files are under assets/fcc-library/files/.
-Read links open the local original file in a new tab. The optional on-site
+Read links open the local learning copy in a new tab. The optional on-site
 reader also uses these local files, with no Drive or GitHub resource request.
 The optional Urdu Madani Qaida uses the publisher's validated 55-page edition.
 Publisher/author/copyright notices are preserved. PDF learning copies include
 FCC/Al-Huda support contacts; original imports remain in the GitHub asset branch.
-The reader opens individual light pages and videos use direct playback.
+The optional reader uses page previews where included and the native PDF viewer\nfor books without duplicate previews. Videos use direct playback.
 
 CURRENT CONTENT SETTINGS
 The PHP enquiry endpoint starts disabled. Follow SERVER-SETUP.md to configure
@@ -225,6 +225,8 @@ if not ORIGIN:
         for key,item in json.loads(meta.read_text()).items():
             if key not in index:continue
             index[key]['fast']={**item,'base':'fcc-library/fast/'+key+'/'}
+            if item.get('nativePDF'):
+                del index[key]['fast']
             if item['kind']=='video':
                 index[key]['fast']['video']=index[key]['localFile']
             if item['kind'] in ('pdf','video'):
@@ -333,7 +335,43 @@ def main():
     if args.prepare_only:
         print('Prepared standalone renderer. Resource verification and ZIP are intentionally deferred.')
         return
+    # Keep all full books and media. When the release cap would be exceeded,
+    # only omit redundant WebP renditions for the largest books. The hosting
+    # catalogue opens linearized same-site PDFs natively in every case.
+    fast = output/'assets/fcc-library/fast'
+    metadata = fast/'fast-index.json'
+    native = 0
+    if metadata.exists():
+        variants=json.loads(metadata.read_text())
+        # Measure ZIP storage accurately. Avoid a full-size second archive.
+        import zlib
+        weights={}
+        for file in output.rglob('*'):
+            if not file.is_file():continue
+            name=file.relative_to(output).as_posix()
+            compressor=zlib.compressobj(6,zlib.DEFLATED,-15)
+            with file.open('rb') as stream:
+                size=sum(len(compressor.compress(chunk)) for chunk in iter(lambda:stream.read(1024*1024),b''))
+            weights[name]=size+len(compressor.flush())+len(name.encode())*2+100
+        estimate=sum(weights.values())
+        print('Full archive estimated bytes',estimate,flush=True)
+        sizes={}
+        for name,size in weights.items():
+            if name.startswith('assets/fcc-library/fast/'):
+                key=name.split('/')[3]
+                if variants.get(key,{}).get('kind')=='pdf':sizes[key]=sizes.get(key,0)+size
+        for key in sorted(sizes,key=sizes.get,reverse=True):
+            if estimate<2_136_000_000:break
+            shutil.rmtree(fast/key)
+            variants[key]['nativePDF']=True
+            estimate-=sizes[key]
+            native+=1
+        if native:
+            metadata.write_text(json.dumps(variants,sort_keys=True))
+            subprocess.run([sys.executable, str(output / 'project-source/rebuild.py')],check=True,env=env)
+            print('Portable native PDF books without duplicate previews',native,flush=True)
     report = validate(output, manifest)
+    report['native_pdf_without_duplicate_previews']=native
     report['source_commit'] = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     (output / 'BUILD-INFO.json').write_text(json.dumps(report, indent=2) + '\n')
     (output / 'VERIFICATION.txt').write_text(
@@ -364,7 +402,7 @@ def main():
     notes.write_text(
         'Download **Future-Cloud-Campus-Full-Hosting.zip** below. It contains the complete, editable website and all 647 resource entries.\n\n'
         'Extract the ZIP directly into your hosting document root, usually public_html. index.html must be at that root. No build is needed on the hosting server.\n\n'
-        f'{report["pages"]} pages; 643 local resource files plus fast page previews and seekable videos; no Drive or GitHub runtime resource dependency. Size: {archive.stat().st_size:,} bytes.\n\n'
+        f'{report["pages"]} pages; 643 local resource files with linearized PDFs and seekable videos; no Drive or GitHub runtime resource dependency. Size: {archive.stat().st_size:,} bytes.\n\n'
         'Optional Urdu Madani Qaida is the validated official publisher edition. Optional PHP enquiry service is included and disabled until configured and approved; see SERVER-SETUP.md.\n\n'
         f'SHA-256: `{sha}`\n', encoding='utf-8')
 

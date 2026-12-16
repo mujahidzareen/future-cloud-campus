@@ -19,7 +19,7 @@
   tools.append(prev,label,count,next,zoom,textToggle);viewport.className='resource-page-viewport';picture.className='resource-pdf-page';picture.decoding='async';picture.fetchPriority='high';viewport.append(picture);transcript.className='resource-page-text';transcript.hidden=true;transcript.dir='auto';pageStatus.className='resource-page-status';pageStatus.setAttribute('role','status');
   content.replaceChildren(tools,pageStatus,viewport,transcript);content.hidden=false;
   async function go(value){
-   pageNumber=Math.max(1,Math.min(meta.pages.length,Number(value)||1));const current=++requestNumber,p=pageNumber,file=`p${String(p).padStart(4,'0')}`,dimensions=meta.pages[p-1];number.value=String(p);prev.disabled=p===1;next.disabled=p===meta.pages.length;transcript.hidden=true;textToggle.setAttribute('aria-expanded','false');pageStatus.textContent='Opening page '+p+'…';
+   pageNumber=Math.max(1,Math.min(meta.pages.length,Math.trunc(Number(value))||1));const current=++requestNumber,p=pageNumber,file=`p${String(p).padStart(4,'0')}`,dimensions=meta.pages[p-1];number.value=String(p);prev.disabled=p===1;next.disabled=p===meta.pages.length;transcript.hidden=true;textToggle.setAttribute('aria-expanded','false');pageStatus.textContent='Opening page '+p+'…';
    picture.alt=`${resource.title} — page ${p} of ${meta.pages.length}`;picture.width=dimensions.width;picture.height=dimensions.height;
    picture.onload=()=>{if(current!==requestNumber)return;ready();pageStatus.textContent=`Page ${p} of ${meta.pages.length}`;performance.mark('fcc-resource-visible');if(p<meta.pages.length){const prefetch=new Image();prefetch.fetchPriority='low';prefetch.src=new URL(`p${String(p+1).padStart(4,'0')}.webp`,base).href;}};
    picture.onerror=()=>{if(current===requestNumber)error('This page could not load. Check your connection and choose Try again.');};picture.src=new URL(file+'.webp',base).href;
@@ -28,7 +28,7 @@
   prev.addEventListener('click',()=>go(pageNumber-1));next.addEventListener('click',()=>go(pageNumber+1));number.addEventListener('change',()=>go(number.value));number.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go(number.value);}});
   zoom.addEventListener('click',()=>{const expanded=viewport.classList.toggle('is-zoomed');zoom.textContent=expanded?'Fit page':'Zoom in';zoom.setAttribute('aria-pressed',String(expanded));});
   textToggle.addEventListener('click',async()=>{if(!transcript.hidden){transcript.hidden=true;textToggle.setAttribute('aria-expanded','false');return;}const p=pageNumber;transcript.textContent='Opening page text…';transcript.hidden=false;textToggle.setAttribute('aria-expanded','true');try{const r=await fetch(new URL(`p${String(p).padStart(4,'0')}.txt`,base),{cache:'force-cache'});if(!r.ok)throw Error();const text=await r.text();if(p===pageNumber)transcript.textContent=text||'This page is an image. Use the full PDF or ask the teaching team for an accessible explanation.';}catch{transcript.textContent='Page text is unavailable. Please use the visual page or contact the teaching team.';}});
-  content.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;if(e.key==='ArrowRight'){e.preventDefault();go(pageNumber+1);}if(e.key==='ArrowLeft'){e.preventDefault();go(pageNumber-1);}});
+  tools.addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;if(e.key==='ArrowRight'){e.preventDefault();go(pageNumber+1);}if(e.key==='ArrowLeft'){e.preventDefault();go(pageNumber-1);}});
   await go(query.get('page')||resource.fast.startPage||1);
  }
  async function show(){
@@ -45,7 +45,15 @@
     const image=document.createElement('img');image.alt=resource.title;image.decoding='async';image.fetchPriority='high';image.onload=()=>{ready();performance.mark('fcc-resource-visible');};image.onerror=()=>error('This picture could not load. Please retry.');image.src=resource.fast?url(resource.fast.base+'image.webp'):resource.parts[0].url;content.append(image);
    }else if(resource.mime==='application/pdf'&&resource.parts.length===1&&new URL(resource.parts[0].url,location.href).origin===location.origin){
     const frame=document.createElement('iframe');frame.title=resource.title;frame.src=new URL(resource.parts[0].url,location.href).href+'#view=FitH';frame.onload=ready;content.append(frame);content.hidden=false;
-   }else throw Error('The fast reading copy is unavailable. You can still download this file.');
+   }else if(resource.parts.length===1){
+    const address=new URL(resource.parts[0].url,location.href);
+    if(address.hostname!=='raw.githubusercontent.com'||address.protocol!=='https:')throw Error('Please download this resource to open it.');
+    if(resource.mime.startsWith('video/')){
+     const video=document.createElement('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.src=address.href;content.append(video);ready();
+    }else{
+     const link=document.createElement('a');link.href=address.href;link.className='btn primary';link.textContent='Open full PDF';content.append(link);ready();
+    }
+   }else throw Error('Please use Download file while the reading copy is being updated.');
    if(query.get('download')==='1')save();
   }catch(e){error(e.message||'This resource could not open. Please try again.');}
  }

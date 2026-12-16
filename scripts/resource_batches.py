@@ -44,7 +44,7 @@ def merge(delivery):
     total=sum(p.stat().st_size for p in fast.rglob('*') if p.is_file())
     print('Fast asset bytes',total,'PDF bytes',sum(r['bytes'] for r in index.values() if r['kind']=='pdf'))
     print('Contact matches',sum(len(x.get('removed_contacts',[])) for x in reports.values()),'Preserved credits',sum(len(x.get('preserved_notices',[])) for x in reports.values()))
-    if total>850_000_000:raise ValueError('Fast assets exceed Pages budget')
+    # The publication step applies the size budget to previews before checking them.
 
 if __name__=='__main__':
     if sys.argv[1]=='plan':plan(int(sys.argv[2]))

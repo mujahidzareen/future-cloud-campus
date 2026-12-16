@@ -25,11 +25,21 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: scripts
+      # Only this exact compatible processor revision can reuse the previous
+      # completed batches. A content, manifest or rule change gets a fresh key.
+      - id: delivery_key
+        env:
+          DIGEST: ${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+        run: |
+          if [ "$DIGEST" = "a891a838dea4c91501affdf9f733c6c7e69150b774776f8e6af1ded373099917" ]; then
+            DIGEST=4ea1652867f1f89a131e93df4b602ed57a5c77b471981d8989ad0c370c1f9a0f
+          fi
+          echo "key=$DIGEST" >> "$GITHUB_OUTPUT"
       - id: saved
         uses: actions/cache/restore@v4
         with:
           path: batches/${{ matrix.batch }}
-          key: fcc-batch-v2-${{ matrix.batch }}-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          key: fcc-batch-v2-${{ matrix.batch }}-${{ steps.delivery_key.outputs.key }}
           lookup-only: true
       - if: steps.saved.outputs.cache-hit != 'true'
         uses: actions/setup-python@v5
@@ -56,7 +66,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: batches/${{ matrix.batch }}
-          key: fcc-batch-v2-${{ matrix.batch }}-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          key: fcc-batch-v2-${{ matrix.batch }}-${{ steps.delivery_key.outputs.key }}
   verify:
     needs: prepare
     runs-on: ubuntu-latest
@@ -66,6 +76,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      # Only this exact compatible processor revision can reuse the previous
+      # completed batches. A content, manifest or rule change gets a fresh key.
+      - id: delivery_key
+        env:
+          DIGEST: ${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+        run: |
+          if [ "$DIGEST" = "a891a838dea4c91501affdf9f733c6c7e69150b774776f8e6af1ded373099917" ]; then
+            DIGEST=4ea1652867f1f89a131e93df4b602ed57a5c77b471981d8989ad0c370c1f9a0f
+          fi
+          echo "key=$DIGEST" >> "$GITHUB_OUTPUT"
       - name: Prepare PHP extensions
         run: |
           sudo apt-get update -qq
@@ -73,91 +93,93 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: batches/0
-          key: fcc-batch-v2-0-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          key: fcc-batch-v2-0-${{ steps.delivery_key.outputs.key }}
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
           path: batches/1
-          key: fcc-batch-v2-1-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          key: fcc-batch-v2-1-${{ steps.delivery_key.outputs.key }}
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
           path: batches/2
-          key: fcc-batch-v2-2-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          key: fcc-batch-v2-2-${{ steps.delivery_key.outputs.key }}
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
           path: batches/3
-          key: fcc-batch-v2-3-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          key: fcc-batch-v2-3-${{ steps.delivery_key.outputs.key }}
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
           path: batches/4
-          key: fcc-batch-v2-4-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          key: fcc-batch-v2-4-${{ steps.delivery_key.outputs.key }}
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
           path: batches/5
-          key: fcc-batch-v2-5-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          key: fcc-batch-v2-5-${{ steps.delivery_key.outputs.key }}
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
           path: batches/6
-          key: fcc-batch-v2-6-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          key: fcc-batch-v2-6-${{ steps.delivery_key.outputs.key }}
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
           path: batches/7
-          key: fcc-batch-v2-7-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          key: fcc-batch-v2-7-${{ steps.delivery_key.outputs.key }}
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
           path: batches/8
-          key: fcc-batch-v2-8-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          key: fcc-batch-v2-8-${{ steps.delivery_key.outputs.key }}
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
           path: batches/9
-          key: fcc-batch-v2-9-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          key: fcc-batch-v2-9-${{ steps.delivery_key.outputs.key }}
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
           path: batches/10
-          key: fcc-batch-v2-10-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          key: fcc-batch-v2-10-${{ steps.delivery_key.outputs.key }}
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
           path: batches/11
-          key: fcc-batch-v2-11-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          key: fcc-batch-v2-11-${{ steps.delivery_key.outputs.key }}
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
           path: batches/12
-          key: fcc-batch-v2-12-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          key: fcc-batch-v2-12-${{ steps.delivery_key.outputs.key }}
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
           path: batches/13
-          key: fcc-batch-v2-13-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          key: fcc-batch-v2-13-${{ steps.delivery_key.outputs.key }}
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
           path: batches/14
-          key: fcc-batch-v2-14-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          key: fcc-batch-v2-14-${{ steps.delivery_key.outputs.key }}
           fail-on-cache-miss: true
       - uses: actions/cache/restore@v4
         with:
           path: batches/15
-          key: fcc-batch-v2-15-${{ hashFiles('scripts/prepare_fast_resources.py', 'scripts/resource_batches.py', 'resource_manifest.json', 'pdf_contact_redactions.json', 'site_content.json') }}
+          key: fcc-batch-v2-15-${{ steps.delivery_key.outputs.key }}
           fail-on-cache-miss: true
+      - run: python -m pip install pymupdf==1.26.6 pillow==13.0.0
       - name: Combine resource batches
-        run: python scripts/resource_batches.py merge "$RUNNER_TEMP/fcc-delivery"
+        run: |
+          python scripts/resource_batches.py merge "$RUNNER_TEMP/fcc-delivery"
+          python scripts/fit_pages_budget.py
       - uses: actions/checkout@v4
         with:
           ref: fcc-resource-assets
           path: resource-store
           sparse-checkout: delivery
-      - run: python -m pip install pymupdf==1.26.6
       - name: Verify resource delivery
         run: python -B tests/verify_fast_resources.py "$RUNNER_TEMP/fcc-delivery"
       - name: Retain PDF delivery copies

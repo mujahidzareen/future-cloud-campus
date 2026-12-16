@@ -138,8 +138,13 @@ def pdf_resource(r,source,folder,pdf_store,temp):
             xref=item[0]
             if xref in optimised or item[2]<500 or item[3]<500:continue
             optimised.add(xref)
-            raw=document.extract_image(xref)
-            if len(raw['image'])<40_000:continue
+            # Avoid dropping transparency or flattening special PDF image types.
+            if item[1] or item[5] not in ('DeviceRGB','DeviceGray','DeviceCMYK'):continue
+            try:
+                raw=document.extract_image(xref)
+            except (RuntimeError, ValueError, fitz.mupdf.FzErrorArgument):
+                continue
+            if not raw or raw.get('smask') or len(raw['image'])<40_000:continue
             try:
                 with Image.open(io.BytesIO(raw['image'])) as original:
                     if original.mode not in ('RGB','L','CMYK'):continue
@@ -148,7 +153,7 @@ def pdf_resource(r,source,folder,pdf_store,temp):
                     if len(stream.getvalue())<len(raw['image'])*.94:page.replace_image(xref,stream=stream.getvalue())
             except (OSError,ValueError):continue
     cleaned=temp/'cleaned.pdf'
-    document.save(cleaned,garbage=3,deflate=True);document.close()
+    document.save(cleaned,garbage=2,deflate=True);document.close()
     document=fitz.open(cleaned)
     for n,page in enumerate(document):
         new=out.new_page(width=page.rect.width,height=page.rect.height+52)
@@ -166,7 +171,7 @@ def pdf_resource(r,source,folder,pdf_store,temp):
         first=out[0];first.insert_textbox(fitz.Rect(12,first.rect.height-14,first.rect.width-12,first.rect.height-1),credits,fontsize=4.9,fontname='helv',color=(.2,.3,.4))
     out.set_metadata({k:v for k,v in original_meta.items() if k in ('title','author','subject','keywords','creator','producer','creationDate','modDate')})
     out.set_metadata({**out.metadata,'subject':(out.metadata.get('subject') or '')+' | FCC/Al-Huda learning support copy. Original author/publisher credits retained.'})
-    draft=temp/'branded.pdf';out.save(draft,garbage=3,deflate=True);out.close();document.close()
+    draft=temp/'branded.pdf';out.save(draft,garbage=2,deflate=True);out.close();document.close()
     final=pdf_store/(r['sha256'][:24]+'.pdf');final.parent.mkdir(parents=True,exist_ok=True)
     with pikepdf.open(draft) as q:q.save(final,linearize=True,compress_streams=True)
     check=fitz.open(final)
