@@ -179,8 +179,7 @@ def enhance_body(path,body):
     from page_scenes import render_scene
     key=path.strip('/')
     if key=='contact':
-        from enhancements import social_section
-        return enquiry_form('contact')+social_section()
+        return enquiry_form('contact')
     if key in COURSES and key not in ('hifz','quran-tafsir'):
         marker=body.find('</section>')+len('</section>')
         body=body[:marker]+course_brief(key)+body[marker:]

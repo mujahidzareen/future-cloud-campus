@@ -1,6 +1,6 @@
 """Original FCC learning discovery experience, informed by education-site research."""
 from html import escape as e
-from enhancements import review_cards, social_section
+from enhancements import review_cards
 from pricing_content import pricing_preview
 from campus_people import teaser
 from audit_upgrade import programme_cards, process_section
@@ -37,6 +37,6 @@ def homepage(button, accordions, faq):
 <section class="discovery-feedback"><div class="shell discovery-space"><div class="discovery-section-head"><div><span class="discovery-eyebrow">THE FAMILY PERSPECTIVE</span><h2>Learning is personal.<br><em>So is the conversation.</em></h2></div><a href="/reviews/" class="discovery-text-link">Parent feedback & updates</a></div>{review_cards(6)}</div></section>
 <div class="discovery-pricing">{pricing_preview()}</div>
 <section class="shell discovery-faq discovery-space"><div><span class="discovery-eyebrow">A FEW GOOD QUESTIONS</span><h2>A clearer start.<br><em>Fewer unknowns.</em></h2><a href="/faq/" class="discovery-text-link">All questions, answered ↗</a></div>{accordions(faq[:4])}</section>
-{social_section()}
+
 <section class="shell discovery-finale"><div><span class="discovery-eyebrow">YOUR NEXT CHAPTER STARTS HERE</span><h2>A question today.<br><em>A possibility tomorrow.</em></h2><p>Bring the school course, the subject and a learning goal.<br>Let’s find a thoughtful starting point.</p>{button('Book a Free Demo')}</div><img src="/assets/people/campus-story-learning.webp" width="1000" height="1000" alt="A clay book, graduation cap and pencil floating on a cloud" loading="lazy"></section>
 </div>'''

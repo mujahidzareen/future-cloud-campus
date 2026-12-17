@@ -20,6 +20,7 @@ from studio_design import studio_home
 from campus_people import directory as faculty_directory, about_body as campus_about
 from campus_refresh import learning_roadmap
 from page_scenes import render_scene
+from learning_photos import decorate
 
 SUBJECTS = SUBJECTS + EXTRA_SUBJECTS
 COUNTRIES = COUNTRIES + GULF_COUNTRIES
@@ -95,6 +96,7 @@ def page(path, title, description, body, crumbs=None):
     body = enrich(path, body, NOTES, ARTICLES)
     if path in ("/try-a-lesson/", "/reviews/") and "data-page-scene" not in body:
         body = re.sub(r'<section[^>]*>(.*?)</section>', lambda match: '<section class="shell section campus-editorial-hero"><div>'+match.group(1)+'</div>'+render_scene(path)+'</section>', body, count=1, flags=re.S)
+    body = decorate(path, body)
     sensitive = path == "/resource-viewer/" or path.startswith("/portal") or path in ("/book-a-demo/", "/privacy/", "/terms/", "/cookies/", "/refund-cancellation/", "/safeguarding/") or path.strip("/") in audited.POLICY_CONTENT or (path == "/tutors/" and not TUTORS) or (path == "/reviews/" and not REVIEWS)
     robots = "index, follow" if INDEXABLE and not sensitive else "noindex, follow"
     tone = "mint" if path.strip("/") in ["quran-education", "quran-reading", "quran-translation", "noorani-qaida", "tajweed", "islamic-studies", "hifz", "quran-tafsir"] else "peach" if path.strip("/") in ["parents", "reviews", "about", "progress"] else "blue"
