@@ -110,7 +110,9 @@ def page(path, title, description, body, crumbs=None):
     quran_assets = f'<link rel="stylesheet" href="/assets/quran-learning.css?v={ASSET_VERSION}"><script defer src="/assets/quran-learning.js?v={ASSET_VERSION}"></script>' if path.strip("/") in ["quran-education", "quran-reading", "quran-translation", "noorani-qaida", "tajweed", "islamic-studies", "hifz", "quran-tafsir"] else ""
     if path.startswith("/quran-resources/"):
         quran_assets += f'<link rel="stylesheet" href="/assets/quran-learning.css?v={ASSET_VERSION}"><link rel="stylesheet" href="/assets/offline-library.css?v={ASSET_VERSION}"><script defer src="/assets/offline-library.js?v={ASSET_VERSION}"></script>'
+    reader_start = ""
     if path == "/resource-viewer/":
+        reader_start = viewer_start(reader_index)
         quran_assets += f'<link rel="stylesheet" href="/assets/resource-viewer.css?v={ASSET_VERSION}"><script defer src="/assets/resource-viewer.js?v={ASSET_VERSION}"></script>'
     structured_markup = "".join(f'<script type="application/ld+json">{json.dumps(item)}</script>' for item in structured)
     doc = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -118,7 +120,7 @@ def page(path, title, description, body, crumbs=None):
     <meta name="robots" content="{robots}"><link rel="canonical" href="{canonical}"><link rel="icon" href="/assets/fcc-symbol.png" type="image/png">
     <meta property="og:type" content="website"><meta property="og:title" content="{escape(full_title)}"><meta property="og:description" content="{meta}">
     <meta property="og:url" content="{canonical}"><meta property="og:image" content="{ORIGIN}/assets/fcc-lockup.png"><meta name="twitter:card" content="summary_large_image"><meta property="og:image:alt" content="Future Cloud Campus — One Campus. Endless Learning.">
-    <link rel="preload" href="/assets/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/site.css?v={ASSET_VERSION}"><script defer src="/assets/site.js?v={ASSET_VERSION}"></script><script defer src="/assets/enhancements.js?v={ASSET_VERSION}"></script><link rel="stylesheet" href="/assets/studio.css?v={ASSET_VERSION}"><script defer src="/assets/studio.js?v={ASSET_VERSION}"></script>{people_assets}{quran_assets}<link rel="stylesheet" href="/assets/campus-refresh.css?v={ASSET_VERSION}"><link rel="stylesheet" href="/assets/campus-discovery.css?v={ASSET_VERSION}"><script defer src="/assets/campus-discovery.js?v={ASSET_VERSION}"></script><link rel="stylesheet" href="/assets/campus-motion.css?v={ASSET_VERSION}"><script defer src="/assets/campus-motion.js?v={ASSET_VERSION}"></script><link rel="stylesheet" href="/assets/campus-responsive.css?v={ASSET_VERSION}"><script defer src="/assets/campus-responsive.js?v={ASSET_VERSION}"></script><link rel="stylesheet" href="/assets/audit-upgrade.css?v={ASSET_VERSION}"><script defer src="/assets/audit-upgrade.js?v={ASSET_VERSION}"></script>{structured_markup}
+    {reader_start}<link rel="preload" href="/assets/fonts/inter-variable.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/assets/site.css?v={ASSET_VERSION}"><script defer src="/assets/site.js?v={ASSET_VERSION}"></script><script defer src="/assets/enhancements.js?v={ASSET_VERSION}"></script><link rel="stylesheet" href="/assets/studio.css?v={ASSET_VERSION}"><script defer src="/assets/studio.js?v={ASSET_VERSION}"></script>{people_assets}{quran_assets}<link rel="stylesheet" href="/assets/campus-refresh.css?v={ASSET_VERSION}"><link rel="stylesheet" href="/assets/campus-discovery.css?v={ASSET_VERSION}"><script defer src="/assets/campus-discovery.js?v={ASSET_VERSION}"></script><link rel="stylesheet" href="/assets/campus-motion.css?v={ASSET_VERSION}"><script defer src="/assets/campus-motion.js?v={ASSET_VERSION}"></script><link rel="stylesheet" href="/assets/campus-responsive.css?v={ASSET_VERSION}"><script defer src="/assets/campus-responsive.js?v={ASSET_VERSION}"></script><link rel="stylesheet" href="/assets/audit-upgrade.css?v={ASSET_VERSION}"><script defer src="/assets/audit-upgrade.js?v={ASSET_VERSION}"></script>{structured_markup}
     </head><body class="studio-site{(" studio-home" if path=="/" else "")} tone-{tone}{(" hero-reversed" if flip else "")}" data-booking={str(path == "/book-a-demo/").lower()}>{nav(path)}<main id="main">{body}</main>{footer()}<details class="quick-help"><summary>{icon("language")}<span>Quick help</span></summary><div><h2>Find your next step.</h2><a href="/subjects/">Explore subjects</a><a href="/pricing/">Plans &amp; fees</a><a href="/free-notes/">Read free notes</a><a href="/faq/">Common questions</a><a href="/book-a-demo/">Book a free demo</a></div></details>{("<div class=mobile-booking-bar><div><strong>A little guidance goes a long way.</strong><span>Start with a free demo enquiry.</span></div>"+button("Book a Free Demo")+"</div>") if path not in ("/book-a-demo/", "/contact/") and not path.startswith("/portal") else ""}</body></html>'''
     relative_root = "../" * len(Path(path.strip("/")).parts) or "./"
     doc = re.sub(r'(\b(?:href|src|srcset)="/)(?!/)', lambda match: match[0][:-1] + relative_root, doc)
@@ -263,8 +265,9 @@ for slug,name,desc,outcomes in QURAN:
 
 
 # Resources are served from this website's own reader, backed by the verified asset branch.
-from resource_delivery import public_index, viewer_body
-(ASSETS / 'resource-index.json').write_text(json.dumps(public_index(offline_library.RESOURCES), ensure_ascii=False), encoding='utf-8')
+from resource_delivery import public_index, viewer_body, viewer_start
+reader_index = public_index(offline_library.RESOURCES)
+(ASSETS / 'resource-index.json').write_text(json.dumps(reader_index, ensure_ascii=False), encoding='utf-8')
 offline_library.build_pages(page, hero_small, breadcrumb)
 page('/resource-viewer/', 'Resource reader', 'Read original learning resources in the FCC website.', viewer_body())
 
