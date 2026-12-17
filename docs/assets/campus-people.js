@@ -10,9 +10,17 @@ document.querySelectorAll('[data-faculty-directory]').forEach(directory=>{
   directory.querySelectorAll('[data-profile-open]').forEach(button=>{
    if(!profiles.has(button.dataset.profileOpen))return;
    button.hidden=false;
+   const card=button.closest('[data-faculty-card]');
+   card.classList.add('faculty-interactive');
+   card.addEventListener('click',event=>{
+    if(event.target.closest('a,button')||window.getSelection()?.toString())return;
+    button.click();
+   });
    button.addEventListener('click',()=>{
     opener=button;
     content.replaceChildren(profiles.get(button.dataset.profileOpen).content.cloneNode(true));
+    content.querySelector('[data-profile-title]').id='faculty-profile-title';
+    content.querySelector('[data-profile-summary]').id='faculty-profile-summary';
     document.documentElement.classList.add('faculty-modal-open');
     dialog.showModal();content.scrollTop=0;close.focus({preventScroll:true});
    });

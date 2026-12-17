@@ -34,3 +34,19 @@ html.faculty-modal-open{overflow:hidden;scrollbar-gutter:stable}.faculty-profile
 @keyframes faculty-dialog-enter{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
 .faculty-profile-dialog[open]{animation:faculty-dialog-enter .24s ease-out}.motion-paused .faculty-profile-dialog[open]{animation:none}
 @media(prefers-reduced-motion:reduce){.faculty-profile-dialog[open]{animation:none}}
+
+/* Profile directory */
+.faculty-directory [hidden]{display:none!important}
+.faculty-card.faculty-interactive{cursor:pointer}
+.studio-site .faculty-directory img.faculty-portrait:is([src$="5212321.webp"],[src$="5212361.webp"]){object-position:center 8%}
+.studio-site .faculty-directory img.faculty-portrait[src$="8423062.webp"]{object-position:22% 25%}
+.studio-site .faculty-directory img.faculty-portrait[src$="7156124.webp"]{object-position:78% 25%}
+.studio-site .faculty-directory .faculty-portrait-wrap{height:auto;aspect-ratio:1.55}
+.studio-site .faculty-directory .faculty-example-badge{top:auto;bottom:12px;font-size:11px}
+.studio-site .faculty-directory img.faculty-portrait[src$="8326324.webp"]{object-position:center 5%}
+.studio-site .faculty-directory img.faculty-portrait[src$="6325962.webp"]{object-position:27% top}
+.studio-site .faculty-directory img.faculty-portrait[src$="8422401.webp"]{object-position:center 41%}
+.studio-site .faculty-directory img.faculty-portrait[src$="8617757.webp"]{object-position:center top}
+.studio-site .faculty-directory .faculty-levels{flex:1}
+.studio-site .faculty-directory .faculty-enquiry{margin-top:0}
+.studio-site #tutor-directory{scroll-margin-top:0}

@@ -28,16 +28,11 @@ def process_section():
     return '<section class="shell section audit-process">'+intro('HOW IT WORKS','A clear path, from first question to next step.','One conversation at a time. A demo request is followed by confirmation of availability and practical arrangements.')+'<ol class="audit-roadmap">'+''.join(f'<li><span class="audit-step-dot" aria-hidden="true"></span><h3>{e(t)}</h3><p>{e(p)}</p></li>' for t,p in steps)+'</ol>'+link('Book a Free Demo','/book-a-demo/',True)+'</section>'
 
 def teacher_teaser():
-    return '<section class="shell section audit-teacher-teaser">'+intro('TEACHER MATCHING','Start with the right questions.','Your school course, learning goals and timetable guide the matching conversation. Ask to see the teacher’s relevant qualifications and experience before agreeing on lessons.')+'<div class="audit-facts"><span>Subject & curriculum fit</span><span>Teaching language & approach</span><span>Confirmed availability</span></div><div class="hero-actions">'+link('How teacher matching works','/tutors/',True)+link('Learning & progress','/progress/')+'</div></section>'
+    return '<section class="shell section audit-teacher-teaser">'+intro('TEACHER MATCHING','Start with the right questions.','Your school course, learning goals and timetable guide the matching conversation. Ask to see the teacher’s relevant qualifications and experience before agreeing on lessons.')+'<div class="audit-facts"><span>Subject & curriculum fit</span><span>Teaching language & approach</span><span>Confirmed availability</span></div><div class="hero-actions">'+link('Explore teacher profiles','/tutors/#tutor-directory',True)+link('Learning & progress','/progress/')+'</div></section>'
 
 def teacher_directory(button=None):
-    from enhancements import TUTORS, tutor_cards
-    if TUTORS:
-        listing=tutor_cards()
-    else:
-        subjects=[('Mathematics','/mathematics/'),('English','/english/'),('Science','/science/'),('Chemistry','/chemistry/'),('Physics','/physics/'),('Biology','/biology/'),('Computer & IT','/computer-it/'),('Quran foundations','/noorani-qaida/')]
-        listing='<div class="audit-subject-match-grid">'+''.join(f'<a class="audit-mini-card" href="{u}"><span class="eyebrow">LEARNING FOCUS</span><h3>{t}</h3><span>Explore the subject and discuss a match</span></a>' for t,u in subjects)+'</div>'
-    return '<section class="shell section audit-page-intro"><span class="eyebrow">OUR TEACHERS & MATCHING</span><h1>A thoughtful match.<br>A clear starting point.</h1><p>Discuss your child’s subject, curriculum and learning needs. Confirm the proposed teacher’s credentials, approach and practical availability before enrolling.</p>'+link('Discuss a teacher match','/book-a-demo/',True)+'</section><section class="shell section">'+intro('FIND THE RIGHT SUPPORT','Begin with the learning need.','Choose a learning focus, then ask about a teacher’s subject experience, approach and availability.')+listing+'</section>'+process_section()
+    from campus_people import profile_section
+    return '<section class="shell section audit-page-intro"><span class="eyebrow">OUR TEACHERS & MATCHING</span><h1>A thoughtful match.<br>A clear starting point.</h1><p>Discuss your child’s subject, curriculum and learning needs. Confirm the proposed teacher’s credentials, approach and practical availability before enrolling.</p>'+link('Explore teacher profiles','#tutor-directory',True)+'</section>'+profile_section()+process_section()
 
 def feedback_guidance():
     items=[('A specific learning goal','What can the learner explain or attempt independently now? What needs another example?'),('A useful parent update','Discuss the recent topic, practice completed, next focus and any questions for the teacher.'),('A conversation with permission','Families can share feedback privately through the contact form. Public testimonials are published only with approval.')]
