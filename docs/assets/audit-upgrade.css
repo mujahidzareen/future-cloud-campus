@@ -116,3 +116,47 @@ html[data-motion-paused=true] .audit-leadership-mark{transform:none}
 .studio-site .lesson-heading .learning-photo img[src$="video-call.webp"]{object-position:50% 56%}
 .studio-site.footer-in-view .quick-help:not([open]):not(:focus-within),
 .studio-site.footer-in-view .mobile-booking-bar:not(:focus-within){visibility:hidden;pointer-events:none}
+
+/* Match the lesson panel's outer margins and inner content width, even when sticky. */
+@media (min-width:900px){
+ .studio-home .campus-scroll-stack > :is(.audit-process,.audit-teacher-teaser){
+  display:grid;
+  grid-template-columns:var(--shell);
+  justify-content:center;
+  justify-items:start;
+  width:calc(100% - 40px);
+  max-width:none;
+  margin-inline:auto;
+  padding-block:clamp(60px,5vw,84px)!important;
+ }
+ .studio-home .audit-process .lesson-heading{margin-bottom:0}
+ .studio-home .audit-process .audit-roadmap{width:100%;margin-block:clamp(52px,4.8vw,76px) clamp(36px,3vw,48px)}
+}
+.studio-home .campus-scroll-stack :is(.audit-process,.audit-teacher-teaser) .section-head h2{
+ font-size:clamp(32px,3.8vw,55px);
+ line-height:1.1;
+ margin-block:18px;
+ text-wrap:balance;
+}
+.studio-home .audit-process .audit-roadmap p{text-wrap:pretty}
+@media (min-width:701px){
+ .studio-home .audit-process .audit-roadmap li{padding:28px 0 0}
+ .studio-home .audit-process .audit-roadmap li>*:not(.audit-step-dot){padding-right:clamp(22px,3vw,46px)}
+ .studio-home .audit-process .audit-roadmap li:last-child>*:not(.audit-step-dot){padding-right:0}
+ .studio-home .audit-process .audit-step-dot{left:2px}
+}
+@media (min-width:701px) and (max-width:1149px){
+ .studio-home .audit-process .audit-roadmap{grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 24px}
+ .studio-home .audit-process .audit-roadmap li:nth-child(even)>*:not(.audit-step-dot){padding-right:0}
+}
+@media (max-width:899px){
+ .studio-home .campus-scroll-stack > :is(.audit-process,.audit-teacher-teaser){padding-block:clamp(40px,7vw,62px)!important}
+ .studio-home .audit-process .lesson-heading{margin-bottom:0}
+ .studio-home .audit-process .audit-roadmap{margin-block:44px 32px}
+}
+@media (max-width:700px){
+ .studio-home .audit-process .audit-roadmap{margin-left:10px}
+ .studio-home .audit-process .audit-roadmap li{padding-left:26px}
+ .studio-home .audit-process .audit-roadmap h3{margin-bottom:8px}
+ .studio-home .audit-process .audit-roadmap p{line-height:1.65}
+}
