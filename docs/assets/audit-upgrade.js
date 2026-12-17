@@ -28,7 +28,7 @@
   // Editing and prefilling are local. Only enable direct submission after a successful handshake.
   const submitLabel=submit.textContent, note=submit.nextElementSibling, originalNote=note.textContent;
   const kind=form.dataset.enquiryKind;
-  let draftUsed=false;
+  let whatsappUsed=false;
   const preset=(name,value)=>{
    const field=form.elements.namedItem(name);
    if(!field||field.value||!value)return;
@@ -44,21 +44,20 @@
   preset('message',safeQuery.get('goal'));
   try{preset('timezone',Intl.DateTimeFormat().resolvedOptions().timeZone);}catch{}
   fields.disabled=false;
-  connection.textContent='Fill in your details, then copy your enquiry to send by email or WhatsApp.';
-  submit.textContent='Copy enquiry';
-  const draftNote='Nothing is sent automatically. Paste your copied details into an email or WhatsApp message to admissions.';
-  note.textContent=draftNote;
-  note.setAttribute('role','status');
-  const draft=document.createElement('textarea');
-  draft.readOnly=true;
-  draft.rows=7;
-  draft.className='audit-field-wide';
-  draft.style.width='100%';
-  draft.setAttribute('aria-label','Enquiry to copy');
-  draft.hidden=true;
-  note.after(draft);
-  const copyDraft=async()=>{
-   draftUsed=true;
+  const whatsapp=form.closest('.audit-enquiry-layout')?.querySelector('a[data-whatsapp]');
+  connection.textContent='Send your enquiry to Future Cloud Campus admissions via WhatsApp.';
+  submit.textContent='Send';
+  note.textContent='Send opens WhatsApp with your details filled in. Review the message and tap Send in WhatsApp to finish.';
+  note.id='send-instructions-'+kind;
+  submit.setAttribute('aria-describedby',note.id);
+  const openWhatsApp=()=>{
+   if(!whatsapp||!/^https:\/\/wa\.me\/\d+\/?$/.test(whatsapp.href)){
+    error.textContent='WhatsApp is unavailable. Please use the admissions email or phone number above.';
+    error.hidden=false;
+    error.focus();
+    return;
+   }
+   whatsappUsed=true;
    const values=data();
    const labels={name:'Name',phone:'Phone',programme:'Programme',country:'Country',level:'Age or grade',email:'Email',message:'Message',timezone:'Time zone',availability:'Preferred time',referral:'Referral code'};
    values.programme=form.elements.programme.selectedOptions[0]?.textContent;
@@ -67,44 +66,28 @@
     if(values[name]?.trim())lines.push(label+': '+values[name].trim());
    }
    lines.push('I am an adult and agree to be contacted about this enquiry.');
-   const text=lines.join('\n');
-   draft.value=text;
-   try{
-    await navigator.clipboard.writeText(text);
-    if(draft.value!==text)return;
-    note.textContent='Enquiry copied. Paste it into an email or WhatsApp message to admissions and send it there.';
-   }catch{
-    if(draft.value!==text)return;
-    note.textContent='Select and copy the text below, then send it by email or WhatsApp.';
-    draft.hidden=false;
-    draft.focus();
-    draft.select();
-   }
+   const url=new URL(whatsapp.href);
+   url.searchParams.set('text',lines.join('\n'));
+   window.open(url.href,'_blank','noopener,noreferrer');
   };
-  form.addEventListener('input',()=>{
-   if(endpoint)return;
-   draft.hidden=true;
-   draft.value='';
-   note.textContent=draftNote;
-  });
   ready.then(async()=>{
-   if(!config.endpoint||draftUsed)return;
+   if(!config.endpoint||whatsappUsed)return;
    try{
     const url=new URL(config.endpoint,assetBase);
     if(url.protocol!=='https:'&&!(url.protocol==='http:'&&['localhost','127.0.0.1'].includes(url.hostname)))return;
     await getToken(url);
-    if(draftUsed)return;
+    if(whatsappUsed)return;
     key=uuid();
     endpoint=url;
     submit.textContent=submitLabel;
     note.textContent=originalNote;
     connection.textContent='Secure enquiry connection is active. A request is followed by a separate confirmation of availability.';
     connection.classList.add('is-ready');
-   }catch{ /* Keep the local copy option if the receiver is unavailable. */ }
+   }catch{ /* Keep WhatsApp available when the direct receiver is offline. */ }
   });
   form.addEventListener('input',()=>{if(!started&&!fields.disabled){started=true;track('start_trial_form');}});
   form.addEventListener('submit',async event=>{event.preventDefault();if(inflight||fields.disabled||!validate())return;
-   if(!endpoint){await copyDraft();return;}
+   if(!endpoint){openWhatsApp();return;}
    inflight=true;submit.disabled=true;const label=submit.textContent;submit.textContent='Sending enquiry…';clearErrors();const payload=data();payload.consent=form.elements.consent.checked;payload.kind=form.dataset.enquiryKind;payload.idempotency_key=key;payload.analytics_consent=consent.choice==='allowed'&&config.analytics_enabled;payload.source='website';payload.attribution={};for(const name of ['utm_source','utm_medium','utm_campaign']){const value=safeQuery.get(name);if(value)payload[name]=value.replace(/[^a-zA-Z0-9 _.-]/g,'').slice(0,80);}const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);try{const r=await fetch(endpoint,{method:'POST',credentials:'include',headers:{'Content-Type':'application/json',Accept:'application/json','X-CSRF-Token':csrf},body:JSON.stringify(payload),signal:controller.signal});const body=await r.json();if(!r.ok||body.ok!==true){if(body.errors)for(const [name,message] of Object.entries(body.errors))fieldError(name,message);if(r.status===419)await getToken();throw new Error(body.message||'Your enquiry was not recorded. Please check the details and try again.');}if(!/^FCC-[A-Z0-9-]+$/.test(body.reference||''))throw new Error('The confirmation could not be verified. Please retry; your enquiry reference will not be duplicated.');panel.querySelector('[data-enquiry-reference]').textContent=body.reference;form.hidden=true;connection.hidden=true;success.hidden=false;success.focus();track('generate_lead');}catch(e){error.textContent=e.name==='AbortError'?'The connection took too long. Your entries are still here. Please retry; the same request will not be recorded twice.':e.message||'Unable to send your enquiry. Your entries are still here; please retry.';error.hidden=false;error.focus();}finally{clearTimeout(timeout);inflight=false;submit.disabled=false;submit.textContent=label;}});
  });
 })();
