@@ -73,10 +73,9 @@ def nav(path):
         return f'<details class="nav-dropdown"><summary>{label}<span aria-hidden="true">⌄</span></summary><div class="nav-popover">{"".join(link(url, text) for url, text in links)}</div></details>'
     items = link("/", "Home")
     items += dropdown("Academics", [("/academics/", "Academic education"), ("/subjects/", "All subjects"), ("/learning-levels/", "Learning levels"), ("/curricula/", "Curricula"), ("/test-prep/", "Exam preparation")])
-    items += link("/quran-education/", "Quran")
     items += link("/tutors/", "Teachers")
-    items += dropdown("Pricing", [("/pricing/#academics-pricing", "Academic pricing"), ("/pricing/#quran-pricing", "Quran pricing"), ("/custom-package/", "Custom packages")])
-    items += dropdown("About", [("/about/", "About FCC"), ("/how-it-works/", "How it works"), ("/learning-hub/", "Family learning hub"), ("/progress/", "Learning & progress"), ("/reviews/", "Parent feedback"), ("/parents/", "For parents"), ("/quran-resources/", "Quran resource library"), ("/free-notes/", "Free study notes"), ("/contact/", "Contact & FAQs")])
+    items += dropdown("Pricing", [("/pricing/#academics-pricing", "Academic pricing"), ("/custom-package/", "Custom packages")])
+    items += dropdown("About", [("/about/", "About FCC"), ("/how-it-works/", "How it works"), ("/learning-hub/", "Family learning hub"), ("/progress/", "Learning & progress"), ("/reviews/", "Parent feedback"), ("/parents/", "For parents"), ("/free-notes/", "Free study notes"), ("/contact/", "Contact & FAQs")])
     if audited.verified_portal():
         items += link(audited.verified_portal(), "Parents portal")
     return f'''<a class="skip" href="#main">Skip to content</a><header class="site-header"><div class="shell nav">{brand(True)}
@@ -86,7 +85,7 @@ def nav(path):
 
 def footer():
     return f'''<footer class="site-footer"><div class="shell footer-main"><div class="footer-brand">{brand()}<p>Live online learning for families across time zones.</p>{social_icons(True)}<p><a href="mailto:info@futurecloudcampus.com">info@futurecloudcampus.com</a><br><a href="mailto:info@alhudaquranacademy.uk">info@alhudaquranacademy.uk</a><br><a href="tel:+923370186360">+92 337 0186360</a></p></div>
-    <div><strong>Explore</strong><a href="/subjects/">Academic subjects</a><a href="/quran-education/">Quran Education</a><a href="/curricula/">Curricula</a><a href="/test-prep/">Exam preparation</a><a href="/countries/">Countries</a></div>
+    <div><strong>Explore</strong><a href="/subjects/">Academic subjects</a><a href="/curricula/">Curricula</a><a href="/test-prep/">Exam preparation</a><a href="/countries/">Countries</a></div>
     <div><strong>Families</strong><a href="/how-it-works/">How it works</a><a href="/parents/">For parents</a><a href="/pricing/">Plans &amp; pricing</a><a href="/free-notes/">Free Notes</a><a href="/faq/">FAQs</a></div>
     <div><strong>Campus</strong><a href="/tutors/">Tutor matching</a><a href="/reviews/">Family feedback</a><a href="/try-a-lesson/">Try a mini lesson</a><a href="/about/">About FCC</a><a href="/contact/">Contact &amp; admissions</a><a href="/journal/">Blogs &amp; Articles</a><a href="https://portal.futurecloudcampus.com">Parents portal</a><a href="https://portal.futurecloudcampus.com/ords/r/f2/f2-erp/">Staff ERP</a></div></div>
     <div class="shell studio-footer-wordmark" aria-hidden="true">Future starts here<span>✳</span></div><div class="shell footer-legal"><span>© 2026 Future Cloud Campus</span><div><a href="/privacy/">Privacy</a><a href="/cookies/">Cookies</a><a href="/terms/">Terms</a><a href="/refund-cancellation/">Cancellations</a><a href="/safeguarding/">Safeguarding</a><a href="/attendance-makeup/">Attendance</a><a href="/class-recording/">Recordings</a><a href="/complaints/">Complaints</a><a href="/accessibility/">Accessibility</a><button type="button" class="audit-privacy-open" data-privacy-open>Privacy preferences</button></div></div></footer>{audited.cookie_preferences()}'''
