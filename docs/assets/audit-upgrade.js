@@ -38,7 +38,7 @@
    }else field.value=value.slice(0,field.maxLength);
   };
   const course=safeQuery.get('course')||'';
-  preset('programme',safeQuery.get('programme')||(/islamic/i.test(course)?'islamic-studies':/quran|qaida|tajweed|hifz/i.test(course)?'quran':course?'academics':''));
+  preset('programme',safeQuery.get('programme')||(course?'academics':''));
   preset('country',safeQuery.get('country'));
   preset('level',safeQuery.get('level'));
   preset('message',safeQuery.get('goal'));
