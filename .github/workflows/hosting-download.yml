@@ -1,0 +1,22 @@
+name: Package website for shared hosting
+on:
+  push:
+    branches: [hosting-downloads-v3]
+    paths: ['.github/workflows/hosting-download.yml','hosting-index.json','make-hosting.py']
+permissions:
+  contents: write
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate pages and prepare the upload
+        run: python3 make-hosting.py
+      - name: Publish the hosting ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create hosting-v3 Future-Cloud-Campus-Academics.zip --target 09847c2781e238d11ab6065020e8c0921542b803 --title "futurecloudcampus.com hosting files" --notes "Download Future-Cloud-Campus-Academics.zip and extract it into the document root for futurecloudcampus.com. The ZIP includes index.html, assets and .htaccess." --latest=false
+          gh release view hosting-v3 --json assets --jq '.assets[] | [.name, .size, .url]'
